@@ -43,6 +43,9 @@ a{color:#8fb8ff}
 .ovi span{cursor:pointer;color:var(--neg);margin-left:6px}
 details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .err{color:var(--neg)}
+.rg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:13px}
+.rg input{background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;width:140px}
+.rg input.m{width:70px}
 </style>
 </head>
 <body>
@@ -61,12 +64,20 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     </label>
     <label>Min gp/hr<input id="min" type="number" value="100000" step="50000"></label>
     <label>Category<select id="cat"><option value="">All</option></select></label>
-    <label>Main-game fallback ×<input id="mult" type="number" value="2" step="0.5" min="0"></label>
-    <label>…for items worth at least<input id="thr" type="number" value="10000000" step="1000000"></label>
     <label>Thin market = hourly use over % of daily HCW volume<input id="thinpct" type="number" value="10" step="1" min="0"></label>
     <label class="chk"><input id="thinon" type="checkbox" checked>Price thin HCW items at main-game prices</label>
     <button id="reload">Reload prices</button>
   </div>
+
+  <details style="margin-bottom:12px" open>
+    <summary>Main-game fallback multipliers (for items with no HCW price, by their main-game price)</summary>
+    <div id="rglist" style="margin-top:8px"></div>
+    <div class="controls" style="margin-top:8px">
+      <button id="rgadd">Add range</button>
+      <button id="rgreset">Reset to default (10M–100M ×2)</button>
+      <span class="small">Main-game prices outside every range are used as-is (×1). Leave "to" empty for no upper limit.</span>
+    </div>
+  </details>
 
   <details style="margin-bottom:12px">
     <summary>Price overrides (your own price for any item, saved in this browser)</summary>
@@ -99,12 +110,17 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     </tr></thead>
     <tbody id="tb"></tbody>
   </table>
-  <p class="small">How prices work: supplies are priced at the HCW insta-buy price and drops at the HCW insta-sell price (reversed in Offers mode). Items with no HCW price use the main-game price as-is, multiplied by the factor above when worth at least the threshold. With the thin-market option on, HCW items whose hourly use is over the set share of a day's HCW volume also use the main-game price; if that hits a processing method's supplies, the whole method is priced at main-game prices so inputs and outputs match. Click a row for the full item breakdown. Not affiliated with Jagex or the OSRS Wiki.</p>
+  <p class="small">How prices work: supplies are priced at the HCW insta-buy price and drops at the HCW insta-sell price (reversed in Offers mode). Items with no HCW price use the main-game price, multiplied by the factor of whichever range above it falls in (default: ×2 for 10M–100M, as-is otherwise). With the thin-market option on, HCW items whose hourly use is over the set share of a day's HCW volume also use the main-game price; if that hits a processing method's supplies, the whole method is priced at main-game prices so inputs and outputs match. Click a row for the full item breakdown. Not affiliated with Jagex or the OSRS Wiki.</p>
 </div>
 <script>
 const API='https://prices.runescape.wiki/api/';
 let DATA=null, P={}, NAMES={}, tab='safe', sortKey='gp', sortDir=-1, open=new Set();
-let OV=JSON.parse(localStorage.getItem('hcwmm_ov')||'{}');
+let OV={};try{OV=JSON.parse(localStorage.getItem('hcwmm_ov')||'{}')}catch(e){}
+const RG_DEFAULT=[{min:10e6,max:100e6,mult:2}];
+let RG=RG_DEFAULT.map(r=>({...r}));try{const s=JSON.parse(localStorage.getItem('hcwmm_rg')||'null');if(Array.isArray(s))RG=s;}catch(e){}
+function saveRG(){try{localStorage.setItem('hcwmm_rg',JSON.stringify(RG))}catch(e){}}
+function rangeMult(p){for(const r of RG){const lo=+r.min||0,hi=(r.max===''||r.max==null)?Infinity:+r.max;if(p>=lo&&p<hi)return +r.mult;}return 1;}
+const short=n=>n>=1e9?(n/1e9)+'B':n>=1e6?(n/1e6)+'M':n>=1e3?(n/1e3)+'k':String(n);
 const $=id=>document.getElementById(id);
 const fmt=n=>(n<0?'-':'')+Math.round(Math.abs(n)).toLocaleString('en-US');
 const fk=n=>{const a=Math.abs(n);return (n<0?'-':'+')+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?Math.round(a/1e3)+'k':Math.round(a))};
@@ -128,9 +144,8 @@ function main(id,side){
   const a=P.m24[id]||{},b=P.ml[id]||{};
   let p=side==='buy'?(a.avgHighPrice||b.high||a.avgLowPrice||b.low):(a.avgLowPrice||b.low||a.avgHighPrice||b.high);
   if(!p)return null;
-  const thr=+$('thr').value||Infinity,mult=+$('mult').value;
-  const dbl=p>=thr&&mult!==1;
-  return {p:dbl?p*mult:p,dbl};
+  const k=rangeMult(p);
+  return {p:p*k,k};
 }
 function calc(m){
   const offers=$('mode').value==='offers',thinOn=$('thinon').checked,thinPct=(+$('thinpct').value||0)/100;
@@ -143,7 +158,7 @@ function calc(m){
     else{
       const h=hcw(id,ps);
       if(h){r.unit=h.p;r.src='HCW';r.vol=h.vol;r.thin=thinOn&&(amt/Math.max(h.vol,1))>thinPct;}
-      else{const mm=main(id,ps);if(mm){r.unit=mm.p;r.src=mm.dbl?'main ×'+$('mult').value:'main';r.main=true;}}
+      else{const mm=main(id,ps);if(mm){r.unit=mm.p;r.k=mm.k;r.src=mm.k!==1?'main ×'+mm.k:'main';r.main=true;}}
     }
     if(r.unit==null){unpriced.push(name);continue;}
     rows.push(r);
@@ -160,14 +175,14 @@ function calc(m){
     if(r.src!=='HCW')continue;
     if(r.thin||(full&&mainish.length)){
       const mm=main(r.id,r.side==='in'?(offers?'sell':'buy'):(offers?'buy':'sell'));
-      if(mm){r.unit=mm.p;r.src=(mm.dbl?'main ×'+$('mult').value:'main')+(r.thin?' (thin HCW)':'');r.main=true;}
+      if(mm){r.unit=mm.p;r.k=mm.k;r.src=(mm.k!==1?'main ×'+mm.k:'main')+(r.thin?' (thin HCW)':'');r.main=true;}
     }
   }
   let gain=0,cost=0;
   for(const r of rows){r.val=r.amt*r.unit*(r.side==='in'?-1:1);if(r.val>0)gain+=r.val;else cost-=r.val;}
   const flags=[];
   if(full&&mainish.length)flags.push(['All items at main-game prices','warn']);
-  const mg=rows.filter(r=>r.main).sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).map(r=>r.name+(r.src.includes('×')?' (×'+$('mult').value+')':''));
+  const mg=rows.filter(r=>r.main).sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).map(r=>r.name+(r.k&&r.k!==1?' (×'+r.k+')':''));
   if(mg.length&&!full)flags.push(['Main-game price: '+mg.slice(0,3).join(', ')+(mg.length>3?' +'+(mg.length-3):''),'warn']);
   if(rows.some(r=>r.src==='your price'))flags.push(['Uses your prices','']);
   if(unpriced.length||m.um.length||m.om.length)flags.push(['Some items unpriced','']);
@@ -223,13 +238,21 @@ async function init(){
     renderOv();render();
   }catch(e){$('status').innerHTML='<span class="err">Could not load: '+esc(e.message)+'</span>';}
 }
-['q','mode','min','cat','mult','thr','thinpct','thinon'].forEach(id=>$(id).addEventListener(id==='q'?'input':'change',render));
+['q','mode','min','cat','thinpct','thinon'].forEach(id=>$(id).addEventListener(id==='q'?'input':'change',render));
 $('reload').onclick=async()=>{try{await loadPrices();render();}catch(e){$('status').innerHTML='<span class="err">'+esc(e.message)+'</span>';}};
 $('tabs').onclick=e=>{const t=e.target.closest('.tab');if(!t)return;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));tab=t.dataset.t;render();};
 document.querySelector('thead').onclick=e=>{const th=e.target.closest('th');if(!th||!th.dataset.s)return;const k=th.dataset.s;sortDir=(sortKey===k)?-sortDir:(k==='gp'?-1:1);sortKey=k;render();};
 $('tb').onclick=e=>{const tr=e.target.closest('tr.m');if(!tr)return;const t=tr.dataset.t;open.has(t)?open.delete(t):open.add(t);render();};
 $('ovadd').onclick=()=>{const n=$('ovname').value.trim(),p=+$('ovprice').value;if(!n||!(p>=0))return;OV[n.toLowerCase()]=p;NAMES[n.toLowerCase()]=NAMES[n.toLowerCase()]||n;localStorage.setItem('hcwmm_ov',JSON.stringify(OV));$('ovname').value='';$('ovprice').value='';renderOv();render();};
 $('ovlist').onclick=e=>{const k=e.target.dataset.k;if(!k)return;delete OV[k];localStorage.setItem('hcwmm_ov',JSON.stringify(OV));renderOv();render();};
+function renderRG(){
+  $('rglist').innerHTML=RG.map((r,i)=>'<div class="rg">From <input data-i="'+i+'" data-f="min" type="number" step="1000000" value="'+esc(r.min)+'"> to <input data-i="'+i+'" data-f="max" type="number" step="1000000" placeholder="no limit" value="'+esc(r.max??'')+'"> gp → × <input class="m" data-i="'+i+'" data-f="mult" type="number" step="0.5" min="0" value="'+esc(r.mult)+'"> <span class="small">('+short(+r.min||0)+' – '+(r.max===''||r.max==null?'∞':short(+r.max))+')</span> <button data-del="'+i+'">Remove</button></div>').join('')||'<div class="small">No ranges: all main-game prices used as-is.</div>';
+}
+$('rglist').addEventListener('change',e=>{const t=e.target;if(t.dataset.i==null)return;const r=RG[+t.dataset.i];r[t.dataset.f]=t.dataset.f==='max'&&t.value===''?'':+t.value;saveRG();renderRG();render();});
+$('rglist').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;RG.splice(+d,1);saveRG();renderRG();render();});
+$('rgadd').onclick=()=>{const last=RG[RG.length-1];const lo=last&&last.max!==''&&last.max!=null?+last.max:0;RG.push({min:lo,max:'',mult:1});saveRG();renderRG();render();};
+$('rgreset').onclick=()=>{RG=RG_DEFAULT.map(r=>({...r}));saveRG();renderRG();render();};
+renderRG();
 init();
 </script>
 </body>
