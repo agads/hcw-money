@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HCW Money Makers</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--text:#e6e8ee;--muted:#9aa3b2;--accent:#e0b44c;--pos:#6fcf7f;--neg:#ef6b6b;--chip:#232834}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:18px 20px 10px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:20px}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.wrap{padding:14px 20px 40px;max-width:1500px;margin:0 auto}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.controls input,.controls select{background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+.controls input[type=number]{width:120px}
+.controls .chk{flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:13px}
+button{background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:7px 14px;border-radius:999px;background:var(--chip);border:1px solid var(--line);cursor:pointer;font-size:13px}
+.tab.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:600}
+.status{color:var(--muted);font-size:12px;margin:6px 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#1d212a;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;z-index:1}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.m:hover{background:#1c2029;cursor:pointer}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.flag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--chip);border:1px solid var(--line);color:var(--muted);margin:1px 3px 1px 0}
+.flag.warn{color:#f0c36d;border-color:#5a4a22}
+.small{font-size:12px;color:var(--muted)}
+tr.detail td{background:#12151b}
+.det table{background:transparent;border:none}
+.det th{position:static;background:transparent}
+.det td,.det th{padding:4px 8px;font-size:12.5px}
+a{color:#8fb8ff}
+.ov{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ovi{background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px}
+.ovi b{color:var(--accent)}
+.ovi span{cursor:pointer;color:var(--neg);margin-left:6px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+.err{color:var(--neg)}
+</style>
+</head>
+<body>
+<header>
+  <h1>HCW Money Makers</h1>
+  <div class="sub">Every OSRS Wiki money-making guide, re-priced live with Hardcore Worlds GE prices from the OSRS Wiki price API. Requirements ignored.</div>
+</header>
+<div class="wrap">
+  <div class="controls">
+    <label>Search<input id="q" placeholder="method or item…"></label>
+    <label>Price mode
+      <select id="mode">
+        <option value="instant">Instant (insta-buy supplies, insta-sell drops)</option>
+        <option value="offers">Offers (buy low, sell high)</option>
+      </select>
+    </label>
+    <label>Min gp/hr<input id="min" type="number" value="100000" step="50000"></label>
+    <label>Category<select id="cat"><option value="">All</option></select></label>
+    <label>Main-game fallback ×<input id="mult" type="number" value="2" step="0.5" min="0"></label>
+    <label>…for items worth at least<input id="thr" type="number" value="10000000" step="1000000"></label>
+    <label>Thin market = hourly use over % of daily HCW volume<input id="thinpct" type="number" value="10" step="1" min="0"></label>
+    <label class="chk"><input id="thinon" type="checkbox" checked>Price thin HCW items at main-game prices</label>
+    <button id="reload">Reload prices</button>
+  </div>
+
+  <details style="margin-bottom:12px">
+    <summary>Price overrides (your own price for any item, saved in this browser)</summary>
+    <div class="controls" style="margin-top:8px">
+      <label>Item name<input id="ovname" list="itemlist" placeholder="e.g. Avernic treads" style="width:260px"></label>
+      <label>Price (gp)<input id="ovprice" type="number" placeholder="100000000"></label>
+      <button id="ovadd">Add / update</button>
+    </div>
+    <datalist id="itemlist"></datalist>
+    <div class="ov" id="ovlist"></div>
+  </details>
+
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-t="safe">Main list</div>
+    <div class="tab" data-t="pot">Making potions</div>
+    <div class="tab" data-t="danger">Dangerous (Wilderness, raids, Colosseum)</div>
+    <div class="tab" data-t="all">Everything</div>
+  </div>
+  <div class="status" id="status">Loading prices…</div>
+  <table>
+    <thead><tr>
+      <th class="num" data-s="rank">#</th>
+      <th data-s="t">Method</th>
+      <th class="num" data-s="gp">gp/hr</th>
+      <th data-s="flags">Notes</th>
+      <th data-s="cat">Category</th>
+      <th data-s="int">Intensity</th>
+      <th>Biggest items per hour</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <p class="small">How prices work: supplies are priced at the HCW insta-buy price and drops at the HCW insta-sell price (reversed in Offers mode). Items with no HCW price use the main-game price as-is, multiplied by the factor above when worth at least the threshold. With the thin-market option on, HCW items whose hourly use is over the set share of a day's HCW volume also use the main-game price; if that hits a processing method's supplies, the whole method is priced at main-game prices so inputs and outputs match. Click a row for the full item breakdown. Not affiliated with Jagex or the OSRS Wiki.</p>
+</div>
+<script>
+const API='https://prices.runescape.wiki/api/';
+let DATA=null, P={}, NAMES={}, tab='safe', sortKey='gp', sortDir=-1, open=new Set();
+let OV=JSON.parse(localStorage.getItem('hcwmm_ov')||'{}');
+const $=id=>document.getElementById(id);
+const fmt=n=>(n<0?'-':'')+Math.round(Math.abs(n)).toLocaleString('en-US');
+const fk=n=>{const a=Math.abs(n);return (n<0?'-':'+')+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?Math.round(a/1e3)+'k':Math.round(a))};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return (await r.json()).data;}
+async function loadPrices(){
+  $('status').textContent='Loading prices…';
+  const [hl,h1,h24,ml,m24]=await Promise.all([j(API+'v2/osrs-hc/latest'),j(API+'v2/osrs-hc/1h'),j(API+'v2/osrs-hc/24h'),j(API+'v1/osrs/latest'),j(API+'v1/osrs/24h')]);
+  P={hl,h1,h24,ml,m24,at:new Date()};
+}
+function hcw(id,side){ // side 'buy' or 'sell' after mode is applied
+  const l=P.hl[id]||{},x=P.h1[id]||{},y=P.h24[id]||{};
+  let p;
+  if(side==='buy'){const v=[l.high,x.avgHighPrice].filter(Boolean);p=v.length?Math.max(...v):(y.avgHighPrice||l.low||y.avgLowPrice);}
+  else{const v=[l.low,x.avgLowPrice].filter(Boolean);p=v.length?Math.min(...v):(y.avgLowPrice||l.high||y.avgHighPrice);}
+  const vol=(y.highPriceVolume||0)+(y.lowPriceVolume||0);
+  return p?{p,vol}:null;
+}
+function main(id,side){
+  const a=P.m24[id]||{},b=P.ml[id]||{};
+  let p=side==='buy'?(a.avgHighPrice||b.high||a.avgLowPrice||b.low):(a.avgLowPrice||b.low||a.avgHighPrice||b.high);
+  if(!p)return null;
+  const thr=+$('thr').value||Infinity,mult=+$('mult').value;
+  const dbl=p>=thr&&mult!==1;
+  return {p:dbl?p*mult:p,dbl};
+}
+function calc(m){
+  const offers=$('mode').value==='offers',thinOn=$('thinon').checked,thinPct=(+$('thinpct').value||0)/100;
+  const rows=[];let unpriced=[];
+  for(const [name,id,amt,side,fixed] of m.i){
+    const ps=side==='in'?(offers?'sell':'buy'):(offers?'buy':'sell');
+    let r={name,id,amt,side,unit:null,src:''};
+    if(OV[name.toLowerCase()]!=null){r.unit=OV[name.toLowerCase()];r.src='your price';}
+    else if(fixed!=null){r.unit=fixed;r.src='fixed';}
+    else{
+      const h=hcw(id,ps);
+      if(h){r.unit=h.p;r.src='HCW';r.vol=h.vol;r.thin=thinOn&&(amt/Math.max(h.vol,1))>thinPct;}
+      else{const mm=main(id,ps);if(mm){r.unit=mm.p;r.src=mm.dbl?'main ×'+$('mult').value:'main';r.main=true;}}
+    }
+    if(r.unit==null){unpriced.push(name);continue;}
+    rows.push(r);
+  }
+  // thin handling
+  const thin=rows.filter(r=>r.thin), mainish=rows.filter(r=>r.main||r.thin);
+  let full=false;
+  if(mainish.length){
+    let gm=0,cm=0;
+    for(const r of rows){let u=r.unit;if(r.src==='HCW'){const mm=main(r.id,r.side==='in'?'buy':'sell');if(mm)u=mm.p;} if(r.side==='in')cm+=u*r.amt;else gm+=u*r.amt;}
+    full=cm>0.3*Math.max(gm,1);
+  }
+  for(const r of rows){
+    if(r.src!=='HCW')continue;
+    if(r.thin||(full&&mainish.length)){
+      const mm=main(r.id,r.side==='in'?(offers?'sell':'buy'):(offers?'buy':'sell'));
+      if(mm){r.unit=mm.p;r.src=(mm.dbl?'main ×'+$('mult').value:'main')+(r.thin?' (thin HCW)':'');r.main=true;}
+    }
+  }
+  let gain=0,cost=0;
+  for(const r of rows){r.val=r.amt*r.unit*(r.side==='in'?-1:1);if(r.val>0)gain+=r.val;else cost-=r.val;}
+  const flags=[];
+  if(full&&mainish.length)flags.push(['All items at main-game prices','warn']);
+  const mg=rows.filter(r=>r.main).sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).map(r=>r.name+(r.src.includes('×')?' (×'+$('mult').value+')':''));
+  if(mg.length&&!full)flags.push(['Main-game price: '+mg.slice(0,3).join(', ')+(mg.length>3?' +'+(mg.length-3):''),'warn']);
+  if(rows.some(r=>r.src==='your price'))flags.push(['Uses your prices','']);
+  if(unpriced.length||m.um.length||m.om.length)flags.push(['Some items unpriced','']);
+  return {gp:gain-cost,rows,flags,unpriced:[...new Set([...unpriced,...m.um,...m.om])]};
+}
+function inTab(m){
+  if(tab==='all')return true;
+  if(tab==='danger')return !!m.d;
+  if(tab==='pot')return !m.d&&m.p;
+  return !m.d&&!m.p;
+}
+function render(){
+  if(!DATA||!P.hl)return;
+  const q=$('q').value.trim().toLowerCase(),min=+$('min').value||-Infinity,cat=$('cat').value;
+  let list=[];
+  for(const m of DATA.methods){
+    if(!inTab(m))continue;
+    if(cat&&m.cat!==cat)continue;
+    if(q&&!m.t.toLowerCase().includes(q)&&!m.i.some(x=>x[0].toLowerCase().includes(q)))continue;
+    const c=calc(m);
+    if(c.gp<min)continue;
+    list.push({m,c});
+  }
+  list.sort((a,b)=>b.c.gp-a.c.gp);list.forEach((x,i)=>x.rank=i+1);
+  const key={rank:x=>x.rank,t:x=>x.m.t,gp:x=>x.c.gp,cat:x=>x.m.cat,int:x=>x.m.int,flags:x=>x.c.flags.length}[sortKey];
+  list.sort((a,b)=>{const A=key(a),B=key(b);return (A>B?1:A<B?-1:0)*sortDir*(sortKey==='gp'?1:1);});
+  const html=[];
+  for(const {m,c,rank} of list){
+    const top=[...c.rows].sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).slice(0,3).map(r=>esc(r.name)+' '+fk(r.val)).join('; ');
+    const fl=(m.d?'<span class="flag warn">'+esc(m.d)+'</span>':'')+(m.custom?'<span class="flag">Estimate (not a wiki guide)</span>':'')+c.flags.map(f=>'<span class="flag '+f[1]+'">'+esc(f[0])+'</span>').join('');
+    html.push('<tr class="m" data-t="'+esc(m.t)+'"><td class="num">'+rank+'</td><td><a href="'+m.url+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+esc(m.t)+'</a></td><td class="num '+(c.gp>=0?'pos':'neg')+'">'+fmt(c.gp)+'</td><td>'+fl+'</td><td>'+esc(m.cat)+'</td><td>'+esc(m.int)+'</td><td class="small">'+top+'</td></tr>');
+    if(open.has(m.t)){
+      const det=[...c.rows].sort((a,b)=>b.val-a.val).map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+(r.side==='in'?'Supply':'Drop')+'</td><td class="num">'+(+r.amt.toFixed(3)).toLocaleString('en-US')+'</td><td class="num">'+fmt(r.unit)+'</td><td class="num '+(r.val>=0?'pos':'neg')+'">'+fmt(r.val)+'</td><td class="small">'+esc(r.src)+(r.vol!=null&&r.src.startsWith('HCW')?' · '+r.vol.toLocaleString('en-US')+'/day':'')+'</td></tr>').join('');
+      html.push('<tr class="detail"><td></td><td colspan="6"><div class="det"><div class="small">Skills: '+esc(m.sk)+'<br>Quests: '+esc(m.q)+(c.unpriced.length?'<br>Unpriced (left out): '+esc(c.unpriced.join(', ')):'')+'</div><table><tr><th>Item</th><th></th><th class="num">Qty/hr</th><th class="num">Price</th><th class="num">Per hour</th><th>Price source</th></tr>'+det+'</table></div></td></tr>');
+    }
+  }
+  $('tb').innerHTML=html.join('')||'<tr><td colspan="7" class="small">Nothing matches.</td></tr>';
+  $('status').textContent=list.length+' methods · HCW prices loaded '+P.at.toLocaleTimeString()+' · guide data built '+DATA.built;
+}
+function renderOv(){
+  $('ovlist').innerHTML=Object.entries(OV).map(([k,v])=>'<div class="ovi">'+esc(NAMES[k]||k)+': <b>'+fmt(v)+'</b><span data-k="'+esc(k)+'">✕</span></div>').join('')||'<span class="small">No overrides yet.</span>';
+}
+async function init(){
+  try{
+    const emb=document.getElementById('mmdata');const [d]=await Promise.all([emb?Promise.resolve(JSON.parse(emb.textContent)):fetch('data.json').then(r=>r.json()),loadPrices()]);
+    DATA=d;
+    const cats=[...new Set(DATA.methods.map(m=>m.cat).filter(Boolean))].sort();
+    $('cat').innerHTML='<option value="">All</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('');
+    const items=new Set();DATA.methods.forEach(m=>m.i.forEach(x=>{items.add(x[0]);NAMES[x[0].toLowerCase()]=x[0];}));
+    $('itemlist').innerHTML=[...items].sort().map(n=>'<option value="'+esc(n)+'">').join('');
+    renderOv();render();
+  }catch(e){$('status').innerHTML='<span class="err">Could not load: '+esc(e.message)+'</span>';}
+}
+['q','mode','min','cat','mult','thr','thinpct','thinon'].forEach(id=>$(id).addEventListener(id==='q'?'input':'change',render));
+$('reload').onclick=async()=>{try{await loadPrices();render();}catch(e){$('status').innerHTML='<span class="err">'+esc(e.message)+'</span>';}};
+$('tabs').onclick=e=>{const t=e.target.closest('.tab');if(!t)return;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));tab=t.dataset.t;render();};
+document.querySelector('thead').onclick=e=>{const th=e.target.closest('th');if(!th||!th.dataset.s)return;const k=th.dataset.s;sortDir=(sortKey===k)?-sortDir:(k==='gp'?-1:1);sortKey=k;render();};
+$('tb').onclick=e=>{const tr=e.target.closest('tr.m');if(!tr)return;const t=tr.dataset.t;open.has(t)?open.delete(t):open.add(t);render();};
+$('ovadd').onclick=()=>{const n=$('ovname').value.trim(),p=+$('ovprice').value;if(!n||!(p>=0))return;OV[n.toLowerCase()]=p;NAMES[n.toLowerCase()]=NAMES[n.toLowerCase()]||n;localStorage.setItem('hcwmm_ov',JSON.stringify(OV));$('ovname').value='';$('ovprice').value='';renderOv();render();};
+$('ovlist').onclick=e=>{const k=e.target.dataset.k;if(!k)return;delete OV[k];localStorage.setItem('hcwmm_ov',JSON.stringify(OV));renderOv();render();};
+init();
+</script>
+</body>
+</html>
