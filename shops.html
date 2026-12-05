@@ -84,7 +84,7 @@ a{color:#8fb8ff}
     <li><b>Pollnivneach general store</b> (Kharidian Desert). Pays <b>55%</b> for the first one, then only <b>1% less</b> per extra one.</li>
     <li>So Rogues' Den pays more for the first few of each item and Pollnivneach pays more once you sell lots of the same item. They're even at about 5–10 per item.</li>
     <li>Shop price for sale number <i>n</i> (starting at 0) = floor(value × max(rate − drop × n, 10%)). No shop ever pays below 10% of value.</li>
-    <li>Each world has its own shop stock, so after you sell you hop and the price resets. If someone else just sold the same item on that world you'll get less.</li>
+    <li>Each world has its own shop stock, so after you sell you hop and the price resets. Hardcore Worlds only has 32 worlds, so you get at most 32 fresh shops per hour (the page caps worlds per hour at 32). If someone else just sold the same item on that world you'll get less.</li>
     <li>Sell items <b>noted</b> so each item only uses one inventory slot. Coins take a slot too, so the default plan uses 27 item slots.</li>
     <li><b>GE cost:</b> "Instant buy" uses the highest recent price (latest and 1-hour, buy and sell side) so a single lowball trade can't make an item look free. "Buy offers" uses the latest sell-side price, or the 24h average if that latest price looks like a one-off.</li>
     <li><b>Profit "5" / "10"</b> = selling up to 5 or 10 of that item per world. <b>"All"</b> = keep selling until the next one would lose money (capped at the "All" limit below). All profits are after the GE cost; there's no GE tax on HCW.</li>
@@ -103,7 +103,7 @@ a{color:#8fb8ff}
   <label>Sell per item per world<span class="seg" id="qtyseg"><button data-q="5">5</button><button data-q="10" class="on">10</button><button data-q="all">All</button></span></label>
   <label>"All" limit per item<input id="cap" type="number" value="50" min="1" step="5"></label>
   <label>Item slots per trip<input id="slots" type="number" value="27" min="1" max="28"></label>
-  <label>Worlds per hour<input id="wph" type="number" value="60" min="1" step="5"></label>
+  <label>Worlds per hour (HCW has 32)<input id="wph" type="number" value="32" min="1" max="32" step="1"></label>
   <label>Max buying per hour, % of daily volume<input id="volpct" type="number" value="10" min="0" step="5"></label>
   <button id="reload">Reload prices</button>
 </div>
@@ -133,7 +133,7 @@ const $=id=>document.getElementById(id);
 let ITEMS=[],NAT=0,ROWS=[],QTY='10',PLANSHOP=null,SORT={k:'sel',d:-1},OPEN=new Set();
 try{const s=JSON.parse(localStorage.getItem('hcwshop')||'{}');
   if(s.minvol!=null)$('minvol').value=s.minvol; if(s.mode)$('mode').value=s.mode; if(s.cap)$('cap').value=s.cap;
-  if(s.slots)$('slots').value=s.slots; if(s.wph)$('wph').value=s.wph; if(s.volpct!=null)$('volpct').value=s.volpct; if(s.qty)QTY=s.qty; if(s.shop)PLANSHOP=s.shop;}catch(e){}
+  if(s.slots)$('slots').value=s.slots; if(s.wph)$('wph').value=Math.min(32,+s.wph)||32; if(s.volpct!=null)$('volpct').value=s.volpct; if(s.qty)QTY=s.qty; if(s.shop)PLANSHOP=s.shop;}catch(e){}
 function save(){try{localStorage.setItem('hcwshop',JSON.stringify({minvol:$('minvol').value,mode:$('mode').value,cap:$('cap').value,slots:$('slots').value,wph:$('wph').value,volpct:$('volpct').value,qty:QTY,shop:PLANSHOP}))}catch(e){}}
 
 function shopPrice(value,shop,n){return Math.floor(value*Math.max(shop.rate-shop.drop*n,100)/1000);}
@@ -199,7 +199,7 @@ function plan(shopKey,qkey){
 // Realistic gp/hour: each item can only be bought up to min(4h buy limit / 4, share of daily volume) per hour.
 // Fill every world's item slots with the most profitable items until their hourly supply runs out.
 function hourly(shopKey,qkey,slots){
-  const W=Math.max(1,+$('wph').value||60), share=Math.max(0,+$('volpct').value||0)/100;
+  const W=Math.min(32,Math.max(1,+$('wph').value||32)), share=Math.max(0,+$('volpct').value||0)/100;
   const cand=[];
   for(const r of ROWS){const s=r[shopKey][qkey]; if(s.p<=0)continue;
     const cap=Math.min(r.limit?r.limit/4:Infinity, r.vol*share);
@@ -215,7 +215,7 @@ function hourly(shopKey,qkey,slots){
 
 function render(){
   compute(); save();
-  const wph=Math.max(1,+$('wph').value||60);
+  const wph=Math.min(32,Math.max(1,+$('wph').value||32));
   const qk=QTY==='5'?'q5':QTY==='10'?'q10':'qa';
   document.querySelectorAll('#qtyseg button').forEach(b=>b.classList.toggle('on',b.dataset.q===QTY));
   const plans={rd:plan('rd',qk),pn:plan('pn',qk)};
