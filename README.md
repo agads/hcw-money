@@ -20,4 +20,4 @@ Not affiliated with Jagex or the OSRS Wiki.
 
 ## Shop selling page
 
-`shops.html` (served at `/shops`) — buy items on the HCW GE and sell them to Martin Thwait's Lost and Found (Rogues' Den, 60% of value then −2% per sale) or the Pollnivneach general store (55% then −1% per sale). Prices load live on every refresh. Shows profit per world for selling 5 / 10 / all of each item, the best 27-item inventory per world, and a realistic per-hour figure (max 32 worlds, the HCW world count) that respects 4-hour GE buy limits and a share of daily HCW volume.
+`shops.html` (served at `/shops`) — buy items on the HCW GE and sell them to Martin Thwait's Lost and Found (Rogues' Den, 60% of value then −2% per sale) or the Pollnivneach general store (55% then −1% per sale). Prices load live on every refresh. Shows profit for selling 1 / 5 / 10 of each item per world, selling until unprofitable, and the best plan (each item's hourly supply spread evenly over all worlds), the best 27-item inventory per world, and a realistic per-hour figure (max 32 worlds, the HCW world count) that respects 4-hour GE buy limits and a share of daily HCW volume.

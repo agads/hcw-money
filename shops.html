@@ -36,7 +36,7 @@ button:hover{border-color:var(--accent)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin-top:6px}
 .kv span:nth-child(odd){color:var(--muted)}
 .kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
-.qtyrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.qtyrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
 .qty{background:#12151b;border:1px solid var(--line);border-radius:7px;padding:6px 8px;text-align:center;cursor:pointer}
 .qty:hover{border-color:#6b5a2c}
 .qty.on{border-color:var(--accent);background:rgba(224,180,76,.12)}
@@ -87,7 +87,8 @@ a{color:#8fb8ff}
     <li>Each world has its own shop stock, so after you sell you hop and the price resets. Hardcore Worlds only has 32 worlds, so you get at most 32 fresh shops per hour (the page caps worlds per hour at 32). If someone else just sold the same item on that world you'll get less.</li>
     <li>Sell items <b>noted</b> so each item only uses one inventory slot. Coins take a slot too, so the default plan uses 27 item slots.</li>
     <li><b>GE cost:</b> "Instant buy" uses the highest recent price (latest and 1-hour, buy and sell side) so a single lowball trade can't make an item look free. "Buy offers" uses the latest sell-side price, or the 24h average if that latest price looks like a one-off.</li>
-    <li><b>Profit "1" / "5" / "10"</b> = selling up to 1, 5 or 10 of that item per world. Selling 1 per world always gets the shop's top price, but you need lots of worlds and items to make it add up. <b>"All"</b> = sell your whole stack: keep selling until the next one would lose money. If an item is so cheap that even the shop's 10% floor price beats its GE cost, the shop never stops being profitable, so "All" is however many you can buy in an hour (4h buy limit ÷ 4, or your share of its daily volume, whichever is lower). All profits are after the GE cost; there's no GE tax on HCW.</li>
+    <li><b>Profit "1" / "5" / "10"</b> = selling up to 1, 5 or 10 of that item per world. Selling 1 per world always gets the shop's top price, but you need lots of worlds and items to make it add up. <b>"Until unprofitable"</b> = on each world, keep selling an item until the next one would lose money, then hop and do it again until you've used up what you can buy that hour. (A few items are so cheap that even the shop's 10% floor price beats their GE cost; those just get sold all at once.)</li>
+    <li><b>"Spread (best)"</b> = the plan that makes the most per hour. Each item's hourly supply (4h buy limit ÷ 4, or your share of its daily volume) is split evenly across your worlds, so every sale happens near the top of the shop's price ladder, and the most profitable items get your inventory slots. The inventory table tells you how many of each item to bring to each world. All profits are after the GE cost; there's no GE tax on HCW.</li>
   </ul>
 </details>
 
@@ -100,7 +101,7 @@ a{color:#8fb8ff}
       <option value="offer">Buy offers (latest low)</option>
     </select>
   </label>
-  <label>Sell per item per world<span class="seg" id="qtyseg"><button data-q="1">1</button><button data-q="5">5</button><button data-q="10" class="on">10</button><button data-q="all">All</button></span></label>
+  <label>How many of each item to sell per world<span class="seg" id="qtyseg"><button data-q="1">1</button><button data-q="5">5</button><button data-q="10">10</button><button data-q="until">Until unprofitable</button><button data-q="spread" class="on">Spread (best)</button></span></label>
   <label>Item slots per trip<input id="slots" type="number" value="27" min="1" max="28"></label>
   <label>Worlds per hour (HCW has 32)<input id="wph" type="number" value="32" min="1" max="32" step="1"></label>
   <label>Max buying per hour, % of daily volume<input id="volpct" type="number" value="10" min="0" step="5"></label>
@@ -112,7 +113,7 @@ a{color:#8fb8ff}
 <div class="small" id="cardnote"></div>
 
 <h2>Best inventory for <span id="plantitle"></span></h2>
-<div class="small" style="margin-bottom:6px">The items that make the most per world for the selected shop and amount, filling your item slots. Click a shop card (or one of its 1 / 5 / 10 / All boxes) above to switch.</div>
+<div class="small" style="margin-bottom:6px" id="plansub"></div>
 <table class="plan" id="plan"></table>
 
 <h2>All items</h2>
@@ -129,11 +130,12 @@ const SHOPS={
 const fmt=n=>(n==null||isNaN(n))?'–':Math.round(n).toLocaleString('en-US');
 const sgn=n=>`<span class="${n>0?'pos':n<0?'neg':'mut'}">${fmt(n)}</span>`;
 const $=id=>document.getElementById(id);
-const QK={'1':'q1','5':'q5','10':'q10','all':'qa'};
-let ITEMS=[],NAT=0,ROWS=[],QTY='10',PLANSHOP=null,SORT={k:'sel',d:-1},OPEN=new Set();
+const QK={'1':'q1','5':'q5','10':'q10','until':'qa','spread':'qs'};
+const QLABEL={'1':'1 each','5':'5 each','10':'10 each','until':'until unprofitable','spread':'spread over worlds'};
+let ITEMS=[],NAT=0,ROWS=[],QTY='spread',PLANSHOP=null,SORT={k:'sel',d:-1},OPEN=new Set();
 try{const s=JSON.parse(localStorage.getItem('hcwshop')||'{}');
   if(s.minvol!=null)$('minvol').value=s.minvol; if(s.mode)$('mode').value=s.mode;
-  if(s.slots)$('slots').value=s.slots; if(s.wph)$('wph').value=Math.min(32,+s.wph)||32; if(s.volpct!=null)$('volpct').value=s.volpct; if(s.qty)QTY=s.qty; if(s.shop)PLANSHOP=s.shop;}catch(e){}
+  if(s.slots)$('slots').value=s.slots; if(s.wph)$('wph').value=Math.min(32,+s.wph)||32; if(s.volpct!=null)$('volpct').value=s.volpct; if(s.qty)QTY=s.qty==='all'?'until':(QK[s.qty]?s.qty:'spread'); if(s.shop)PLANSHOP=s.shop;}catch(e){}
 function save(){try{localStorage.setItem('hcwshop',JSON.stringify({minvol:$('minvol').value,mode:$('mode').value,slots:$('slots').value,wph:$('wph').value,volpct:$('volpct').value,qty:QTY,shop:PLANSHOP}))}catch(e){}}
 
 function shopPrice(value,shop,n){return Math.floor(value*Math.max(shop.rate-shop.drop*n,100)/1000);}
@@ -167,7 +169,7 @@ async function load(){
 }
 
 function compute(){
-  const minvol=+$('minvol').value||0, mode=$('mode').value, share=Math.max(0,+$('volpct').value||0)/100;
+  const minvol=+$('minvol').value||0, mode=$('mode').value, share=Math.max(0,+$('volpct').value||0)/100, W=Math.min(32,Math.max(1,+$('wph').value||32));
   const q=$('q').value.trim().toLowerCase(), now=Date.now()/1000;
   ROWS=[];
   for(const it of ITEMS){
@@ -178,6 +180,10 @@ function compute(){
     const r={...it,cost,supply,stale:it.lastTrade&&now-it.lastTrade>86400,odd:mode==='offer'&&it.odd,alch:it.highalch-cost-NAT};
     for(const k of ['rd','pn']){const s=SHOPS[k];
       r[k]={first:shopPrice(it.value,s,0),p1:shopPrice(it.value,s,0)-cost,q1:sell(it.value,cost,s,1),q5:sell(it.value,cost,s,5),q10:sell(it.value,cost,s,10),qa:sell(it.value,cost,s,Math.max(supply,0))};
+      // cumulative profit from selling n of this item on one fresh world (stops at the first unprofitable sale)
+      const cum=[0]; for(let n=0;n<supply;n++){const g=shopPrice(it.value,s,n)-cost; if(g<=0)break; cum.push(cum[n]+g);}
+      r[k].cum=cum;
+      const ws=Math.min(W,supply); r[k].qs={p:spreadF(cum,supply,ws),u:spreadU(cum,supply,ws),worlds:ws};
       r[k].sel=r[k][QK[QTY]];}
     if(r.rd.p1<=0&&r.pn.p1<=0)continue;
     r.best=r.rd.sel.p>=r.pn.sel.p?'rd':'pn';
@@ -187,7 +193,26 @@ function compute(){
   }
 }
 
+// Spread S units of an item evenly over w worlds: some worlds get base+1, the rest base.
+const cumAt=(cum,n)=>cum[Math.min(n,cum.length-1)];
+function spreadF(cum,S,w){if(w<=0)return 0;const b=Math.floor(S/w),rem=S%w;return rem*cumAt(cum,b+1)+(w-rem)*cumAt(cum,b);}
+function spreadU(cum,S,w){if(w<=0)return 0;const b=Math.floor(S/w),rem=S%w,mx=cum.length-1;return rem*Math.min(b+1,mx)+(w-rem)*Math.min(b,mx);}
+// Best plan: hand out world-slots (item slots × worlds) one at a time to whichever item gains the most from one more world.
+function spreadPlan(shopKey,slots){
+  const W=Math.min(32,Math.max(1,+$('wph').value||32));
+  const c=ROWS.filter(r=>r[shopKey].cum.length>1).map(r=>({r,cum:r[shopKey].cum,S:r.supply,w:0,max:Math.min(W,r.supply)}));
+  let budget=slots*W;
+  while(budget>0){let best=null,bg=0;
+    for(const x of c){if(x.w>=x.max)continue;const g=spreadF(x.cum,x.S,x.w+1)-spreadF(x.cum,x.S,x.w);if(g>bg){bg=g;best=x;}}
+    if(!best)break; best.w++; budget--;}
+  const list=c.filter(x=>x.w>0).map(x=>{const b=Math.floor(x.S/x.w),rem=x.S%x.w,mx=x.cum.length-1;
+    return {r:x.r,worlds:x.w,lo:Math.min(b,mx),hi:Math.min(b+(rem?1:0),mx),p:spreadF(x.cum,x.S,x.w),u:spreadU(x.cum,x.S,x.w)};}).sort((a,b)=>b.p-a.p);
+  const profit=list.reduce((a,x)=>a+x.p,0),units=list.reduce((a,x)=>a+x.u,0),capital=list.reduce((a,x)=>a+x.u*x.r.cost,0);
+  return {spread:true,list,W,profit:profit/W,units:units/W,capital:capital/W,hour:{profit,units,kinds:list.length,emptySlots:budget}};
+}
+
 function plan(shopKey,qkey){
+  if(qkey==='qs')return spreadPlan(shopKey,Math.max(1,Math.min(28,+$('slots').value||27)));
   const slots=Math.max(1,Math.min(28,+$('slots').value||27));
   const list=ROWS.map(r=>({r,s:r[shopKey][qkey]})).filter(x=>x.s.p>0).sort((a,b)=>b.s.p-a.s.p).slice(0,slots);
   const profit=list.reduce((a,x)=>a+x.s.p,0), units=list.reduce((a,x)=>a+x.s.u,0), capital=list.reduce((a,x)=>a+x.s.u*x.r.cost,0);
@@ -222,55 +247,62 @@ function render(){
   const plans={rd:plan('rd',qk),pn:plan('pn',qk)};
   const bestShop=plans.rd.hour.profit>=plans.pn.hour.profit?'rd':'pn';
   if(!PLANSHOP)PLANSHOP=bestShop;
-  const qlabel=QTY==='all'?'All':QTY;
+  const qlabel=QLABEL[QTY];
   $('cards').innerHTML=['rd','pn'].map(k=>{const s=SHOPS[k],p=plans[k];
-    const alt={q1:plan(k,'q1').profit,q5:plan(k,'q5').profit,q10:plan(k,'q10').profit,qa:plan(k,'qa').profit};
+    const alt=Object.fromEntries(['q1','q5','q10','qa','qs'].map(kk=>{const pl=kk===qk?p:plan(k,kk);return [kk,pl];}));
     return `<div class="card ${k===PLANSHOP?'best':''}" data-shop="${k}" style="cursor:pointer" title="Click to show this shop's best inventory">
-      <h3><span style="color:var(--${k})">${s.name}</span>${k===bestShop?'<span class="badge">More per hour selling '+qlabel+'</span>':''}</h3>
+      <h3><span style="color:var(--${k})">${s.name}</span>${k===bestShop?'<span class="badge">More per hour ('+qlabel+')</span>':''}</h3>
       <div class="req">${s.full} · ${s.req} · ${s.rate/10}% then −${s.drop/10}% per sale</div>
-      <div class="small">Profit per world, selling ${qlabel} of each</div>
-      <div class="big pos">${fmt(p.profit)}</div>
+      <div class="small">Profit per hour (${fmt(wph)} worlds), ${qlabel}</div>
+      <div class="big pos">${fmt(p.hour.profit)}</div>
       <div class="kv">
-        <span><b>Profit per hour</b> (${fmt(wph)} worlds)</span><span class="pos"><b>${fmt(p.hour.profit)}</b></span>
+        <span>Profit per world${p.spread?' (average)':' (best fresh world)'}</span><span>${fmt(p.profit)}</span>
         <span>Items bought &amp; sold per hour</span><span>${fmt(p.hour.units)} (${p.hour.kinds} kinds)</span>
-        <span>Items sold per world</span><span>${fmt(p.units)} (${p.list.length} kinds)</span>
-        <span>GE money needed per world</span><span>${fmt(p.capital)}</span>
+        <span>Items sold per world${p.spread?' (average)':''}</span><span>${fmt(p.units)}${p.spread?'':' ('+p.list.length+' kinds)'}</span>
+        <span>GE money needed per world${p.spread?' (average)':''}</span><span>${fmt(p.capital)}</span>
       </div>
-      <div class="qtyrow">${[['1','q1','1'],['5','q5','5'],['10','q10','10'],['All','qa','all']].map(([l,kk,qv])=>`<div class="qty ${kk===qk&&k===PLANSHOP?'on':''}" data-q="${qv}" data-shop="${k}"><div class="l">${l} each</div><div class="v">${fmt(alt[kk])}</div><div class="l">per world</div></div>`).join('')}</div>
+      <div class="qtyrow">${[['1 each','q1','1'],['5 each','q5','5'],['10 each','q10','10'],['Until unprofitable','qa','until'],['Spread (best)','qs','spread']].map(([l,kk,qv])=>`<div class="qty ${kk===qk&&k===PLANSHOP?'on':''}" data-q="${qv}" data-shop="${k}"><div class="l">${l}</div><div class="v">${fmt(alt[kk].hour.profit)}</div><div class="l">per hour</div></div>`).join('')}</div>
     </div>`;}).join('');
   document.querySelectorAll('.card[data-shop]').forEach(c=>c.onclick=()=>{PLANSHOP=c.dataset.shop;render();});
   document.querySelectorAll('.qty[data-q]').forEach(b=>b.onclick=e=>{e.stopPropagation();PLANSHOP=b.dataset.shop;QTY=b.dataset.q;render();});
-  $('cardnote').textContent=`"Profit per world" uses your best ${Math.min(28,+$('slots').value||27)} items on a fresh world. "Per hour" covers ${wph} worlds, but you can only buy each item up to its 4h GE limit ÷ 4 or ${$('volpct').value}% of its daily HCW volume per hour, so once the best items run out it fills those slots with the next best. The yellow outline is the shop shown in the inventory below; the badge marks the shop that makes more per hour for the amount picked.`;
+  $('cardnote').textContent=`"Per hour" covers ${wph} worlds with ${Math.min(28,+$('slots').value||27)} item slots each, and only lets you buy each item up to its 4h GE limit ÷ 4 or ${$('volpct').value}% of its daily HCW volume per hour; when the best items run out, the next best fill their slots. The yellow outline is the shop shown in the inventory below; the badge marks the shop that makes more per hour for the amount picked.`;
 
   // plan table
   const P=plans[PLANSHOP];
-  $('plantitle').innerHTML=`<span style="color:var(--${PLANSHOP})">${SHOPS[PLANSHOP].name}</span>, selling ${qlabel} of each`;
+  $('plantitle').innerHTML=`<span style="color:var(--${PLANSHOP})">${SHOPS[PLANSHOP].name}</span>, ${qlabel}`;
+  $('plansub').textContent=P.spread?'What to buy each hour and how many of each to bring to every world. Click a shop card (or one of its boxes) above to switch.':'The items that make the most on one fresh world for the selected shop and amount, filling your item slots. Click a shop card (or one of its boxes) above to switch.';
+  if(P.spread){
+    $('plan').innerHTML=`<tr><th>#</th><th>Item</th><th class="num" title="How many of your worlds this item goes on">Worlds</th><th class="num">Bring per world</th><th class="num">GE cost each</th><th class="num">Shop pays (1st → last)</th><th class="num">Profit per hour</th><th class="num">Buy per hour</th><th class="num">GE money per hour</th><th class="num">Daily HCW volume</th><th class="num">4h buy limit</th></tr>`+
+      P.list.map((x,i)=>{const r=x.r;return `<tr><td class="mut">${i+1}</td><td>${r.name}${r.stale?'<span class="flag warn">no trade 24h+</span>':''}</td><td class="num">${x.worlds}${x.worlds<P.W?' of '+P.W:''}</td><td class="num">${x.lo===x.hi?fmt(x.lo):fmt(x.lo)+'–'+fmt(x.hi)}</td><td class="num">${fmt(r.cost)}</td><td class="num">${fmt(r[PLANSHOP].first)} → ${fmt(shopPrice(r.value,SHOPS[PLANSHOP],Math.max(x.hi-1,0)))}</td><td class="num pos">${fmt(x.p)}</td><td class="num">${fmt(x.u)}</td><td class="num">${fmt(x.u*r.cost)}</td><td class="num">${fmt(r.vol)}</td><td class="num">${fmt(r.limit)}</td></tr>`;}).join('')+
+      `<tr><td></td><td><b>Total per hour</b></td><td></td><td></td><td></td><td></td><td class="num pos"><b>${fmt(P.hour.profit)}</b></td><td class="num"><b>${fmt(P.hour.units)}</b></td><td class="num"><b>${fmt(P.capital*P.W)}</b></td><td colspan="2" class="small">Items on all ${P.W} worlds go in every inventory; items on fewer worlds share the leftover slots, so each world gets at most ${Math.min(28,+$('slots').value||27)} kinds.</td></tr>`;
+  } else
   $('plan').innerHTML=`<tr><th>#</th><th>Item</th><th class="num">Sell per world</th><th class="num">GE cost each</th><th class="num">Shop pays (1st → last)</th><th class="num">Profit per world</th><th class="num">Daily HCW volume</th><th class="num">4h buy limit</th><th class="num" title="4h buy limit ÷ 4, or your share of daily volume, whichever is lower">You can buy per hour</th><th class="num" title="How many of your ${fmt(wph)} worlds per hour you can bring this amount to before you run out">Worlds per hour covered</th></tr>`+
     P.list.map((x,i)=>{const r=x.r,last=shopPrice(r.value,SHOPS[PLANSHOP],x.s.u-1),cov=Math.min(wph,Math.floor(r.supply/x.s.u));
-      return `<tr><td class="mut">${i+1}</td><td>${r.name}${r.stale?'<span class="flag warn">no trade 24h+</span>':''}</td><td class="num">${fmt(x.s.u)}${QTY==='all'&&x.s.capped?'<span class="flag" title="Still profitable at the shop\'s 10% floor price, so this is all you can buy per hour">all you can buy</span>':''}</td><td class="num">${fmt(r.cost)}</td><td class="num">${fmt(r[PLANSHOP].first)} → ${fmt(last)}</td><td class="num pos">${fmt(x.s.p)}</td><td class="num">${fmt(r.vol)}</td><td class="num">${fmt(r.limit)}</td><td class="num">${fmt(r.supply)}</td><td class="num">${cov>=wph?cov+' of '+wph:'<span class="'+(cov<1?'neg':'flag warn')+'">'+cov+' of '+wph+'</span>'}</td></tr>`;}).join('')+
-    `<tr><td></td><td><b>Total</b></td><td class="num"><b>${fmt(P.units)}</b></td><td></td><td></td><td class="num pos"><b>${fmt(P.profit)}</b></td><td colspan="4" class="small">Profit for one fresh world. Items that only cover a few worlds run out first; the realistic per-hour number above swaps in the next-best items when they do.</td></tr>`;
+      return `<tr><td class="mut">${i+1}</td><td>${r.name}${r.stale?'<span class="flag warn">no trade 24h+</span>':''}</td><td class="num">${fmt(x.s.u)}${QTY==='until'&&x.s.capped?'<span class="flag" title="Still profitable at the shop\'s 10% floor price, so this is all you can buy per hour">all you can buy</span>':''}</td><td class="num">${fmt(r.cost)}</td><td class="num">${fmt(r[PLANSHOP].first)} → ${fmt(last)}</td><td class="num pos">${fmt(x.s.p)}</td><td class="num">${fmt(r.vol)}</td><td class="num">${fmt(r.limit)}</td><td class="num">${fmt(r.supply)}</td><td class="num">${cov>=wph?cov+' of '+wph:'<span class="'+(cov<1?'neg':'flag warn')+'">'+cov+' of '+wph+'</span>'}</td></tr>`;}).join('')+
+    `<tr><td></td><td><b>Total</b></td><td class="num"><b>${fmt(P.units)}</b></td><td></td><td></td><td class="num pos"><b>${fmt(P.profit)}</b></td><td colspan="4" class="small">Profit for one fresh world. Items that only cover a few worlds run out first; the per-hour number above swaps in the next-best items when they do.</td></tr>`;
 
   // main table
   const cols=[
     ['name','Item',r=>r.name],['cost','GE cost',r=>r.cost],['value','Value',r=>r.value],['vol','Daily vol',r=>r.vol],['limit','4h limit',r=>r.limit||0],
-    ['rd1','1',r=>r.rd.q1.p],['rd5','5',r=>r.rd.q5.p],['rd10','10',r=>r.rd.q10.p],['rda','All',r=>r.rd.qa.p],
-    ['pn1','1',r=>r.pn.q1.p],['pn5','5',r=>r.pn.q5.p],['pn10','10',r=>r.pn.q10.p],['pna','All',r=>r.pn.qa.p],
-    ['sel','Best ('+qlabel+')',r=>r.sel],['alch','High alch',r=>r.alch]];
+    ['rd1','1',r=>r.rd.q1.p],['rd5','5',r=>r.rd.q5.p],['rd10','10',r=>r.rd.q10.p],['rda','Until unprof.',r=>r.rd.qa.p],['rds','Spread /h',r=>r.rd.qs.p],
+    ['pn1','1',r=>r.pn.q1.p],['pn5','5',r=>r.pn.q5.p],['pn10','10',r=>r.pn.q10.p],['pna','Until unprof.',r=>r.pn.qa.p],['pns','Spread /h',r=>r.pn.qs.p],
+    ['sel',QTY==='spread'?'Best (spread, per hour)':'Best ('+qlabel+', per world)',r=>r.sel],['alch','High alch',r=>r.alch]];
   const get=Object.fromEntries(cols.map(c=>[c[0],c[2]]));
   const rows=ROWS.filter(r=>r.show).sort((a,b)=>{const x=get[SORT.k](a),y=get[SORT.k](b);return (typeof x==='string'?x.localeCompare(y):x-y)*SORT.d;});
   const arrow=k=>SORT.k===k?(SORT.d<0?' ▼':' ▲'):'';
-  const selCol={'1':'1','5':'5','10':'10','all':'a'}[QTY];
+  const selCol={'1':'1','5':'5','10':'10','until':'a','spread':'s'}[QTY];
   const cell=(r,k,q)=>{const o=r[k]['q'+q];if(q==='1')return sgn(o.p);
+    if(q==='s')return `${sgn(o.p)}${o.u?` <span class="mut" title="${fmt(o.u)} items over ${o.worlds} worlds">(${fmt(o.u)})</span>`:''}`;
     return `${sgn(o.p)}${o.u?` <span class="mut" ${o.capped?'title="Still profitable after this many; limited by how many you can buy per hour"':''}>(${fmt(o.u)}${o.capped?'+':''})</span>`:''}`;};
-  let h=`<tr><th colspan="5"></th><th class="grp rd" colspan="4">Rogues' Den — profit (items sold)</th><th class="grp pn" colspan="4">Pollnivneach — profit (items sold)</th><th colspan="2" class="bl"></th></tr><tr>`+
-    cols.map((c,i)=>`<th data-k="${c[0]}" class="${i>0?'num':''} ${[5,9,13].includes(i)?'bl':''}" title="${{alch:'High alch value − GE cost − nature rune, for comparison',sel:'Best of the two shops for the amount picked above'}[c[0]]||''}">${c[1]}${arrow(c[0])}</th>`).join('')+'</tr>';
+  let h=`<tr><th colspan="5"></th><th class="grp rd" colspan="5">Rogues' Den — profit per world (items sold) · spread is per hour</th><th class="grp pn" colspan="5">Pollnivneach — profit per world (items sold) · spread is per hour</th><th colspan="2" class="bl"></th></tr><tr>`+
+    cols.map((c,i)=>`<th data-k="${c[0]}" class="${i>0?'num':''} ${[5,10,15].includes(i)?'bl':''}" title="${{alch:'High alch value − GE cost − nature rune, for comparison',sel:'Best of the two shops for the option picked above',rds:'This item alone, spread evenly over all your worlds, per hour (ignores competition for inventory slots)',pns:'This item alone, spread evenly over all your worlds, per hour (ignores competition for inventory slots)'}[c[0]]||''}">${c[1]}${arrow(c[0])}</th>`).join('')+'</tr>';
   for(const r of rows.slice(0,600)){
     h+=`<tr class="m" data-id="${r.id}"><td>${r.name}${r.stale?'<span class="flag warn">stale</span>':''}${r.odd?'<span class="flag warn" title="Latest buy offer price was under half the 24h average, so the 24h average is used">24h avg used</span>':''}</td><td class="num">${fmt(r.cost)}</td><td class="num">${fmt(r.value)}</td><td class="num">${fmt(r.vol)}</td><td class="num">${fmt(r.limit)}</td>`+
-      ['rd','pn'].map(k=>['1','5','10','a'].map((q,j)=>`<td class="num ${j===0?'bl':''} ${q===selCol?'sel':''}">${cell(r,k,q)}</td>`).join('')).join('')+
+      ['rd','pn'].map(k=>['1','5','10','a','s'].map((q,j)=>`<td class="num ${j===0?'bl':''} ${q===selCol?'sel':''}">${cell(r,k,q)}</td>`).join('')).join('')+
       `<td class="num bl">${sgn(r.sel)} <span class="win ${r.best}">${SHOPS[r.best].name}</span></td><td class="num">${sgn(r.alch)}</td></tr>`;
-    if(OPEN.has(r.id))h+=`<tr class="detail"><td colspan="15">${ladder(r)}</td></tr>`;
+    if(OPEN.has(r.id))h+=`<tr class="detail"><td colspan="17">${ladder(r)}</td></tr>`;
   }
-  if(!rows.length)h+=`<tr><td colspan="15" class="mut">No items match.</td></tr>`;
+  if(!rows.length)h+=`<tr><td colspan="17" class="mut">No items match.</td></tr>`;
   $('tbl').innerHTML=h;
   $('tbl').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:k==='name'?1:-1};render();});
   $('tbl').querySelectorAll('tr.m').forEach(tr=>tr.onclick=()=>{const id=+tr.dataset.id;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render();});
