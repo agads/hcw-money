@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HCW Shop Selling</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--text:#e6e8ee;--muted:#9aa3b2;--accent:#e0b44c;--pos:#6fcf7f;--neg:#ef6b6b;--chip:#232834;--rd:#7fb2ff;--pn:#e39b5b}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:18px 20px 10px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:20px}
+h2{font-size:15px;margin:18px 0 8px}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.nav{font-size:13px;margin-top:6px}
+.wrap{padding:14px 20px 40px;max-width:1500px;margin:0 auto}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.controls input,.controls select{background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+.controls input[type=number]{width:110px}
+button{background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:none;border-radius:0;border-right:1px solid var(--line);padding:6px 12px}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--accent);color:#111;font-weight:600}
+.status{color:var(--muted);font-size:12px;margin:6px 0 10px}
+.err{color:var(--neg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card.best{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.card h3{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .req{font-size:12px;color:var(--muted);margin-bottom:8px}
+.badge{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--accent);color:#111;font-weight:700}
+.big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin-top:6px}
+.kv span:nth-child(odd){color:var(--muted)}
+.kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.qtyrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.qty{background:#12151b;border:1px solid var(--line);border-radius:7px;padding:6px 8px;text-align:center}
+.qty.on{border-color:var(--accent)}
+.qty .l{font-size:11px;color:var(--muted)}
+.qty .v{font-weight:700;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{position:sticky;top:0;background:#1d212a;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;z-index:1}
+th.grp{cursor:default;text-align:center;font-size:12px;border-left:1px solid var(--line)}
+th.grp.rd{color:var(--rd)} th.grp.pn{color:var(--pn)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.bl,th.bl{border-left:1px solid var(--line)}
+tr.m:hover{background:#1c2029;cursor:pointer}
+td.sel{background:rgba(224,180,76,.08)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--muted)}
+.flag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--chip);border:1px solid var(--line);color:var(--muted);margin-left:4px}
+.flag.warn{color:#f0c36d;border-color:#5a4a22}
+.win{font-size:11px;padding:1px 7px;border-radius:999px;font-weight:600}
+.win.rd{background:rgba(127,178,255,.15);color:var(--rd)} .win.pn{background:rgba(227,155,91,.15);color:var(--pn)}
+tr.detail td{background:#12151b}
+.ladder{display:flex;gap:18px;flex-wrap:wrap}
+.ladder table{width:auto;min-width:330px;background:transparent}
+.ladder th{position:static;background:transparent;cursor:default}
+.ladder td,.ladder th{padding:3px 8px;font-size:12.5px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+details summary{cursor:pointer;font-weight:600}
+details p,details li{color:#c9ced8;font-size:13px}
+.small{font-size:12px;color:var(--muted)}
+a{color:#8fb8ff}
+.plan td{font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>HCW Shop Selling</h1>
+  <div class="sub">Buy items on the Hardcore Worlds GE, sell them to a general store that pays more than normal, hop worlds, repeat. Prices load live from the OSRS Wiki HCW price API every time you open the page.</div>
+  <div class="nav"><a href="./">← Money makers</a></div>
+</header>
+<div class="wrap">
+
+<details>
+  <summary>How this works (read once)</summary>
+  <ul>
+    <li><b>Rogues' Den — Martin Thwait's Lost and Found</b> (under the Toad and Chicken inn, Burthorpe; needs 50 Thieving + 50 Agility). Pays <b>60%</b> of an item's value for the first one (= its high alch value, with no nature rune), then <b>2% less</b> for each extra one you sell.</li>
+    <li><b>Pollnivneach general store</b> (Kharidian Desert). Pays <b>55%</b> for the first one, then only <b>1% less</b> per extra one.</li>
+    <li>So Rogues' Den pays more for the first few of each item and Pollnivneach pays more once you sell lots of the same item. They're even at about 5–10 per item.</li>
+    <li>Shop price for sale number <i>n</i> (starting at 0) = floor(value × max(rate − drop × n, 10%)). No shop ever pays below 10% of value.</li>
+    <li>Each world has its own shop stock, so after you sell you hop and the price resets. If someone else just sold the same item on that world you'll get less.</li>
+    <li>Sell items <b>noted</b> so each item only uses one inventory slot. Coins take a slot too, so the default plan uses 27 item slots.</li>
+    <li><b>GE cost:</b> "Instant buy" uses the highest recent price (latest and 1-hour, buy and sell side) so a single lowball trade can't make an item look free. "Buy offers" uses the latest sell-side price, or the 24h average if that latest price looks like a one-off.</li>
+    <li><b>Profit "5" / "10"</b> = selling up to 5 or 10 of that item per world. <b>"All"</b> = keep selling until the next one would lose money (capped at the "All" limit below). All profits are after the GE cost; there's no GE tax on HCW.</li>
+  </ul>
+</details>
+
+<div class="controls">
+  <label>Search<input id="q" placeholder="item…"></label>
+  <label>Min daily HCW volume<input id="minvol" type="number" value="250" step="50" min="0"></label>
+  <label>GE buy price
+    <select id="mode">
+      <option value="instant">Instant buy (highest recent price)</option>
+      <option value="offer">Buy offers (latest low)</option>
+    </select>
+  </label>
+  <label>Sell per item per world<span class="seg" id="qtyseg"><button data-q="5">5</button><button data-q="10" class="on">10</button><button data-q="all">All</button></span></label>
+  <label>"All" limit per item<input id="cap" type="number" value="50" min="1" step="5"></label>
+  <label>Item slots per trip<input id="slots" type="number" value="27" min="1" max="28"></label>
+  <label>Worlds per hour<input id="wph" type="number" value="60" min="1" step="5"></label>
+  <label>Max buying per hour, % of daily volume<input id="volpct" type="number" value="10" min="0" step="5"></label>
+  <button id="reload">Reload prices</button>
+</div>
+<div class="status" id="status">Loading prices…</div>
+
+<div class="cards" id="cards"></div>
+<div class="small" id="cardnote"></div>
+
+<h2>Best inventory for <span id="plantitle"></span></h2>
+<div class="small" style="margin-bottom:6px">The items that make the most per world for the selected shop and amount, filling your item slots. Click a shop card above to switch.</div>
+<table class="plan" id="plan"></table>
+
+<h2>All items</h2>
+<div class="small" style="margin-bottom:6px">Every tradeable item over the volume filter where at least one shop pays more than the GE cost. Click a row to see the price for each sale. Click a header to sort.</div>
+<table id="tbl"></table>
+</div>
+
+<script>
+const API='https://prices.runescape.wiki/api/v2/osrs-hc/';
+const SHOPS={
+  rd:{key:'rd',name:"Rogues' Den",full:"Martin Thwait's Lost and Found",req:"Rogues' Den, Burthorpe · 50 Thieving + 50 Agility",rate:600,drop:20},
+  pn:{key:'pn',name:'Pollnivneach',full:'Pollnivneach general store',req:'Pollnivneach, Kharidian Desert',rate:550,drop:10}
+};
+const fmt=n=>(n==null||isNaN(n))?'–':Math.round(n).toLocaleString('en-US');
+const sgn=n=>`<span class="${n>0?'pos':n<0?'neg':'mut'}">${fmt(n)}</span>`;
+const $=id=>document.getElementById(id);
+let ITEMS=[],NAT=0,ROWS=[],QTY='10',PLANSHOP=null,SORT={k:'sel',d:-1},OPEN=new Set();
+try{const s=JSON.parse(localStorage.getItem('hcwshop')||'{}');
+  if(s.minvol!=null)$('minvol').value=s.minvol; if(s.mode)$('mode').value=s.mode; if(s.cap)$('cap').value=s.cap;
+  if(s.slots)$('slots').value=s.slots; if(s.wph)$('wph').value=s.wph; if(s.volpct!=null)$('volpct').value=s.volpct; if(s.qty)QTY=s.qty;}catch(e){}
+function save(){try{localStorage.setItem('hcwshop',JSON.stringify({minvol:$('minvol').value,mode:$('mode').value,cap:$('cap').value,slots:$('slots').value,wph:$('wph').value,volpct:$('volpct').value,qty:QTY}))}catch(e){}}
+
+function shopPrice(value,shop,n){return Math.floor(value*Math.max(shop.rate-shop.drop*n,100)/1000);}
+// profit from selling up to `limit` items, stopping when the next sale would not profit
+function sell(value,cost,shop,limit){
+  let p=0,u=0;
+  for(let n=0;n<limit;n++){const g=shopPrice(value,shop,n)-cost; if(g<=0)break; p+=g;u++;}
+  return {p,u,capped:u===limit&&shopPrice(value,shop,limit)-cost>0};
+}
+
+async function load(){
+  $('status').textContent='Loading prices…';
+  try{
+    const [map,lat,h1,d24]=await Promise.all(['mapping','latest','1h','24h'].map(e=>fetch(API+e).then(r=>{if(!r.ok)throw new Error(e+' '+r.status);return r.json()})));
+    const L=lat.data,H=h1.data,D=d24.data;
+    ITEMS=map.filter(m=>m.value>0).map(m=>{
+      const i=String(m.id),l=L[i]||{},h=H[i]||{},d=D[i]||{};
+      // Instant buy: you can't count on buying below recent sell prices either, so one lowball
+      // trade (e.g. a single item bought for 7 gp) can't make an item look free.
+      const recent=[l.high,h.avgHighPrice,l.low,h.avgLowPrice].filter(x=>x);
+      let offer=l.low||h.avgLowPrice||null, odd=false;
+      if(offer&&d.avgLowPrice&&offer<0.5*d.avgLowPrice){offer=Math.round(d.avgLowPrice);odd=true;}
+      return {id:m.id,name:m.name,value:m.value,highalch:m.highalch||Math.floor(m.value*0.6),limit:m.limit||null,
+        instant:recent.length?Math.max(...recent):null, offer, odd,
+        vol:(d.highPriceVolume||0)+(d.lowPriceVolume||0), lastTrade:Math.max(l.highTime||0,l.lowTime||0)};
+    });
+    const nat=ITEMS.find(x=>x.name==='Nature rune'); NAT=nat?(nat.instant||0):0;
+    $('status').innerHTML=`Prices loaded ${new Date().toLocaleTimeString()} · ${ITEMS.length.toLocaleString()} items · nature rune ${fmt(NAT)} (used for the alch comparison)`;
+    render();
+  }catch(e){$('status').innerHTML=`<span class="err">Couldn't load prices: ${e.message}. Try Reload.</span>`;}
+}
+
+function compute(){
+  const minvol=+$('minvol').value||0, mode=$('mode').value, cap=Math.max(1,+$('cap').value||50);
+  const q=$('q').value.trim().toLowerCase(), now=Date.now()/1000;
+  const lim=QTY==='all'?cap:+QTY;
+  ROWS=[];
+  for(const it of ITEMS){
+    if(it.vol<minvol)continue;
+    const cost=it[mode]; if(!cost)continue;
+    const r={...it,cost,stale:it.lastTrade&&now-it.lastTrade>86400,odd:mode==='offer'&&it.odd,alch:it.highalch-cost-NAT};
+    for(const k of ['rd','pn']){const s=SHOPS[k];
+      r[k]={first:shopPrice(it.value,s,0),p1:shopPrice(it.value,s,0)-cost,q5:sell(it.value,cost,s,5),q10:sell(it.value,cost,s,10),qa:sell(it.value,cost,s,cap)};
+      r[k].sel=QTY==='5'?r[k].q5:QTY==='10'?r[k].q10:r[k].qa;}
+    if(r.rd.p1<=0&&r.pn.p1<=0)continue;
+    r.best=r.rd.sel.p>=r.pn.sel.p?'rd':'pn';
+    r.sel=Math.max(r.rd.sel.p,r.pn.sel.p);
+    r.show=!q||it.name.toLowerCase().includes(q);
+    ROWS.push(r);
+  }
+}
+
+function plan(shopKey,qkey){
+  const slots=Math.max(1,Math.min(28,+$('slots').value||27));
+  const list=ROWS.map(r=>({r,s:r[shopKey][qkey]})).filter(x=>x.s.p>0).sort((a,b)=>b.s.p-a.s.p).slice(0,slots);
+  const profit=list.reduce((a,x)=>a+x.s.p,0), units=list.reduce((a,x)=>a+x.s.u,0), capital=list.reduce((a,x)=>a+x.s.u*x.r.cost,0);
+  // worlds until the first item's 4h GE buy limit runs out
+  let lw=Infinity,lname='';
+  for(const x of list){if(x.r.limit){const w=Math.floor(x.r.limit/x.s.u); if(w<lw){lw=w;lname=x.r.name;}}}
+  return {list,profit,units,capital,lw,lname,hour:hourly(shopKey,qkey,slots)};
+}
+
+// Realistic gp/hour: each item can only be bought up to min(4h buy limit / 4, share of daily volume) per hour.
+// Fill every world's item slots with the most profitable items until their hourly supply runs out.
+function hourly(shopKey,qkey,slots){
+  const W=Math.max(1,+$('wph').value||60), share=Math.max(0,+$('volpct').value||0)/100;
+  const cand=[];
+  for(const r of ROWS){const s=r[shopKey][qkey]; if(s.p<=0)continue;
+    const cap=Math.min(r.limit?r.limit/4:Infinity, r.vol*share);
+    const full=Math.floor(cap/s.u); // worlds with the full amount
+    if(full>=1) cand.push({r,p:s.p,u:s.u,worlds:Math.min(W,full)});
+    else if(cap>=1){const part=sell(r.value,r.cost,SHOPS[shopKey],Math.floor(cap)); if(part.p>0)cand.push({r,p:part.p,u:part.u,worlds:1});}
+  }
+  cand.sort((a,b)=>b.p-a.p);
+  let budget=slots*W,profit=0,units=0,kinds=0;
+  for(const c of cand){if(budget<=0)break; const w=Math.min(c.worlds,budget); budget-=w; profit+=c.p*w; units+=c.u*w; kinds++;}
+  return {profit,units,kinds,emptySlots:budget};
+}
+
+function render(){
+  compute(); save();
+  const wph=Math.max(1,+$('wph').value||60);
+  const qk=QTY==='5'?'q5':QTY==='10'?'q10':'qa';
+  document.querySelectorAll('#qtyseg button').forEach(b=>b.classList.toggle('on',b.dataset.q===QTY));
+  const plans={rd:plan('rd',qk),pn:plan('pn',qk)};
+  const bestShop=plans.rd.hour.profit>=plans.pn.hour.profit?'rd':'pn';
+  if(!PLANSHOP)PLANSHOP=bestShop;
+  const qlabel=QTY==='all'?'All':QTY;
+  $('cards').innerHTML=['rd','pn'].map(k=>{const s=SHOPS[k],p=plans[k];
+    const alt={q5:plan(k,'q5').profit,q10:plan(k,'q10').profit,qa:plan(k,'qa').profit};
+    const lim=p.lw===Infinity?'–':`${fmt(p.lw)} worlds (${p.lname})`;
+    return `<div class="card ${k===bestShop?'best':''}" data-shop="${k}" style="cursor:pointer">
+      <h3><span style="color:var(--${k})">${s.name}</span>${k===bestShop?'<span class="badge">Best for '+qlabel+'</span>':''}</h3>
+      <div class="req">${s.full} · ${s.req} · ${s.rate/10}% then −${s.drop/10}% per sale</div>
+      <div class="small">Profit per world, selling ${qlabel} of each</div>
+      <div class="big pos">${fmt(p.profit)}</div>
+      <div class="kv">
+        <span><b>Realistic per hour</b> (${fmt(wph)} worlds)</span><span class="pos"><b>${fmt(p.hour.profit)}</b></span>
+        <span>Items bought &amp; sold per hour</span><span>${fmt(p.hour.units)} (${p.hour.kinds} kinds)</span>
+        <span>If supply were unlimited</span><span class="mut">${fmt(p.profit*wph)}</span>
+        <span>Items sold per world</span><span>${fmt(p.units)} (${p.list.length} kinds)</span>
+        <span>GE money needed per world</span><span>${fmt(p.capital)}</span>
+        <span>4h buy limit runs out after</span><span>${lim}</span>
+      </div>
+      <div class="qtyrow">${[['5','q5'],['10','q10'],['All','qa']].map(([l,kk])=>`<div class="qty ${kk===qk?'on':''}"><div class="l">${l} each</div><div class="v">${fmt(alt[kk])}</div></div>`).join('')}</div>
+    </div>`;}).join('');
+  document.querySelectorAll('.card[data-shop]').forEach(c=>c.onclick=()=>{PLANSHOP=c.dataset.shop;render();});
+  $('cardnote').textContent=`"Profit per world" uses your best ${Math.min(28,+$('slots').value||27)} items on a fresh world. "Realistic per hour" only lets you buy each item up to its 4h GE limit ÷ 4 and ${$('volpct').value}% of its daily HCW volume per hour, so as the best items run out it fills slots with the next best. The badge marks the shop with the higher realistic per-hour profit.`;
+
+  // plan table
+  const P=plans[PLANSHOP];
+  $('plantitle').innerHTML=`<span style="color:var(--${PLANSHOP})">${SHOPS[PLANSHOP].name}</span>, selling ${qlabel} of each`;
+  $('plan').innerHTML=`<tr><th>#</th><th>Item</th><th class="num">Sell per world</th><th class="num">GE cost each</th><th class="num">Shop pays (1st → last)</th><th class="num">Profit per world</th><th class="num">Daily HCW volume</th><th class="num">4h buy limit</th><th class="num">Worlds per limit</th><th class="num" title="If you repeated this exact inventory every world for an hour">Buying per hour at this pace</th></tr>`+
+    P.list.map((x,i)=>{const r=x.r,last=shopPrice(r.value,SHOPS[PLANSHOP],x.s.u-1),ph=x.s.u*wph,share=r.vol?ph/r.vol:Infinity;
+      return `<tr><td class="mut">${i+1}</td><td>${r.name}${r.stale?'<span class="flag warn">no trade 24h+</span>':''}</td><td class="num">${fmt(x.s.u)}${QTY==='all'&&x.s.capped?'<span class="flag" title="Still profitable past your All limit">hit All limit</span>':''}</td><td class="num">${fmt(r.cost)}</td><td class="num">${fmt(r[PLANSHOP].first)} → ${fmt(last)}</td><td class="num pos">${fmt(x.s.p)}</td><td class="num">${fmt(r.vol)}</td><td class="num">${fmt(r.limit)}</td><td class="num">${r.limit?fmt(Math.floor(r.limit/x.s.u)):'–'}</td><td class="num">${fmt(ph)}/h · ${share>=1?'<span class="neg">'+Math.round(share*100)+'% / day</span>':share>0.25?'<span class="flag warn">'+Math.round(share*100)+'% / day</span>':Math.round(share*100)+'% / day'}</td></tr>`;}).join('')+
+    `<tr><td></td><td><b>Total</b></td><td class="num"><b>${fmt(P.units)}</b></td><td></td><td></td><td class="num pos"><b>${fmt(P.profit)}</b></td><td colspan="4"></td></tr>`;
+
+  // main table
+  const cols=[
+    ['name','Item',r=>r.name],['cost','GE cost',r=>r.cost],['value','Value',r=>r.value],['vol','Daily vol',r=>r.vol],['limit','4h limit',r=>r.limit||0],
+    ['rd1','1st sale',r=>r.rd.p1],['rd5','5',r=>r.rd.q5.p],['rd10','10',r=>r.rd.q10.p],['rda','All',r=>r.rd.qa.p],
+    ['pn1','1st sale',r=>r.pn.p1],['pn5','5',r=>r.pn.q5.p],['pn10','10',r=>r.pn.q10.p],['pna','All',r=>r.pn.qa.p],
+    ['sel','Best ('+qlabel+')',r=>r.sel],['alch','High alch',r=>r.alch]];
+  const get=Object.fromEntries(cols.map(c=>[c[0],c[2]]));
+  const rows=ROWS.filter(r=>r.show).sort((a,b)=>{const x=get[SORT.k](a),y=get[SORT.k](b);return (typeof x==='string'?x.localeCompare(y):x-y)*SORT.d;});
+  const arrow=k=>SORT.k===k?(SORT.d<0?' ▼':' ▲'):'';
+  const selCol={'5':'5','10':'10','all':'a'}[QTY];
+  const cell=(r,k,q)=>{const o=r[k][q==='1'?'p1':'q'+q];if(q==='1')return sgn(o);
+    return `${sgn(o.p)}${o.u?` <span class="mut">(${o.u}${o.capped?'+':''})</span>`:''}`;};
+  let h=`<tr><th colspan="5"></th><th class="grp rd" colspan="4">Rogues' Den — profit (items sold)</th><th class="grp pn" colspan="4">Pollnivneach — profit (items sold)</th><th colspan="2" class="bl"></th></tr><tr>`+
+    cols.map((c,i)=>`<th data-k="${c[0]}" class="${i>0?'num':''} ${[5,9,13].includes(i)?'bl':''}" title="${{alch:'High alch value − GE cost − nature rune, for comparison',sel:'Best of the two shops for the amount picked above'}[c[0]]||''}">${c[1]}${arrow(c[0])}</th>`).join('')+'</tr>';
+  for(const r of rows.slice(0,600)){
+    h+=`<tr class="m" data-id="${r.id}"><td>${r.name}${r.stale?'<span class="flag warn">stale</span>':''}${r.odd?'<span class="flag warn" title="Latest buy offer price was under half the 24h average, so the 24h average is used">24h avg used</span>':''}</td><td class="num">${fmt(r.cost)}</td><td class="num">${fmt(r.value)}</td><td class="num">${fmt(r.vol)}</td><td class="num">${fmt(r.limit)}</td>`+
+      ['rd','pn'].map(k=>['1','5','10','a'].map((q,j)=>`<td class="num ${j===0?'bl':''} ${q===selCol?'sel':''}">${cell(r,k,q)}</td>`).join('')).join('')+
+      `<td class="num bl">${sgn(r.sel)} <span class="win ${r.best}">${SHOPS[r.best].name}</span></td><td class="num">${sgn(r.alch)}</td></tr>`;
+    if(OPEN.has(r.id))h+=`<tr class="detail"><td colspan="15">${ladder(r)}</td></tr>`;
+  }
+  if(!rows.length)h+=`<tr><td colspan="15" class="mut">No items match.</td></tr>`;
+  $('tbl').innerHTML=h;
+  $('tbl').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:k==='name'?1:-1};render();});
+  $('tbl').querySelectorAll('tr.m').forEach(tr=>tr.onclick=()=>{const id=+tr.dataset.id;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render();});
+  $('status').innerHTML=$('status').innerHTML.replace(/ · showing.*$/,'')+` · showing ${Math.min(rows.length,600).toLocaleString()} of ${rows.length.toLocaleString()} profitable items`;
+}
+
+function ladder(r){
+  const n=Math.min(30,Math.max(r.rd.qa.u,r.pn.qa.u,10)+3);
+  const t=k=>{const s=SHOPS[k];let run=0,rows='';
+    for(let i=0;i<n;i++){const pay=shopPrice(r.value,s,i),g=pay-r.cost;if(g>0)run+=g;
+      rows+=`<tr><td class="mut">${i+1}</td><td class="num">${fmt(pay)}</td><td class="num">${sgn(g)}</td><td class="num">${g>0?fmt(run):'<span class="mut">stop</span>'}</td></tr>`;}
+    return `<table><tr><th colspan="4" style="color:var(--${k})">${s.name}</th></tr><tr><th>Sale #</th><th class="num">Shop pays</th><th class="num">Profit</th><th class="num">Running total</th></tr>${rows}</table>`;};
+  return `<div class="small" style="margin-bottom:6px">${r.name}: value ${fmt(r.value)}, GE cost ${fmt(r.cost)}. High alch would give ${fmt(r.highalch)} − ${fmt(NAT)} nature = ${sgn(r.alch)} profit each.</div><div class="ladder">${t('rd')}${t('pn')}</div>`;
+}
+
+let tmr;['q','minvol','mode','cap','slots','wph','volpct'].forEach(id=>$(id).addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(render,200);}));
+document.querySelectorAll('#qtyseg button').forEach(b=>b.onclick=()=>{QTY=b.dataset.q;render();});
+$('reload').onclick=load;
+load();
+</script>
+</body>
+</html>

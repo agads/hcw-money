@@ -17,3 +17,7 @@ Every OSRS Wiki money-making guide, re-priced live with **Hardcore Worlds** GE p
 Method list and drop rates come from the OSRS Wiki money-making guides as of the build date in `data.json`; only prices update live.
 
 Not affiliated with Jagex or the OSRS Wiki.
+
+## Shop selling page
+
+`shops.html` — buy items on the HCW GE and sell them to Martin Thwait's Lost and Found (Rogues' Den, 60% of value then −2% per sale) or the Pollnivneach general store (55% then −1% per sale). Prices load live on every refresh. Shows profit per world for selling 5 / 10 / all of each item, the best 27-item inventory per world, and a realistic per-hour figure that respects 4-hour GE buy limits and a share of daily HCW volume.
