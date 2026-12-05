@@ -37,8 +37,9 @@ button:hover{border-color:var(--accent)}
 .kv span:nth-child(odd){color:var(--muted)}
 .kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
 .qtyrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.qty{background:#12151b;border:1px solid var(--line);border-radius:7px;padding:6px 8px;text-align:center}
-.qty.on{border-color:var(--accent)}
+.qty{background:#12151b;border:1px solid var(--line);border-radius:7px;padding:6px 8px;text-align:center;cursor:pointer}
+.qty:hover{border-color:#6b5a2c}
+.qty.on{border-color:var(--accent);background:rgba(224,180,76,.12)}
 .qty .l{font-size:11px;color:var(--muted)}
 .qty .v{font-weight:700;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -112,7 +113,7 @@ a{color:#8fb8ff}
 <div class="small" id="cardnote"></div>
 
 <h2>Best inventory for <span id="plantitle"></span></h2>
-<div class="small" style="margin-bottom:6px">The items that make the most per world for the selected shop and amount, filling your item slots. Click a shop card above to switch.</div>
+<div class="small" style="margin-bottom:6px">The items that make the most per world for the selected shop and amount, filling your item slots. Click a shop card (or one of its 5 / 10 / All boxes) above to switch.</div>
 <table class="plan" id="plan"></table>
 
 <h2>All items</h2>
@@ -132,8 +133,8 @@ const $=id=>document.getElementById(id);
 let ITEMS=[],NAT=0,ROWS=[],QTY='10',PLANSHOP=null,SORT={k:'sel',d:-1},OPEN=new Set();
 try{const s=JSON.parse(localStorage.getItem('hcwshop')||'{}');
   if(s.minvol!=null)$('minvol').value=s.minvol; if(s.mode)$('mode').value=s.mode; if(s.cap)$('cap').value=s.cap;
-  if(s.slots)$('slots').value=s.slots; if(s.wph)$('wph').value=s.wph; if(s.volpct!=null)$('volpct').value=s.volpct; if(s.qty)QTY=s.qty;}catch(e){}
-function save(){try{localStorage.setItem('hcwshop',JSON.stringify({minvol:$('minvol').value,mode:$('mode').value,cap:$('cap').value,slots:$('slots').value,wph:$('wph').value,volpct:$('volpct').value,qty:QTY}))}catch(e){}}
+  if(s.slots)$('slots').value=s.slots; if(s.wph)$('wph').value=s.wph; if(s.volpct!=null)$('volpct').value=s.volpct; if(s.qty)QTY=s.qty; if(s.shop)PLANSHOP=s.shop;}catch(e){}
+function save(){try{localStorage.setItem('hcwshop',JSON.stringify({minvol:$('minvol').value,mode:$('mode').value,cap:$('cap').value,slots:$('slots').value,wph:$('wph').value,volpct:$('volpct').value,qty:QTY,shop:PLANSHOP}))}catch(e){}}
 
 function shopPrice(value,shop,n){return Math.floor(value*Math.max(shop.rate-shop.drop*n,100)/1000);}
 // profit from selling up to `limit` items, stopping when the next sale would not profit
@@ -224,8 +225,8 @@ function render(){
   $('cards').innerHTML=['rd','pn'].map(k=>{const s=SHOPS[k],p=plans[k];
     const alt={q5:plan(k,'q5').profit,q10:plan(k,'q10').profit,qa:plan(k,'qa').profit};
     const lim=p.lw===Infinity?'–':`${fmt(p.lw)} worlds (${p.lname})`;
-    return `<div class="card ${k===bestShop?'best':''}" data-shop="${k}" style="cursor:pointer">
-      <h3><span style="color:var(--${k})">${s.name}</span>${k===bestShop?'<span class="badge">Best for '+qlabel+'</span>':''}</h3>
+    return `<div class="card ${k===PLANSHOP?'best':''}" data-shop="${k}" style="cursor:pointer" title="Click to show this shop's best inventory">
+      <h3><span style="color:var(--${k})">${s.name}</span>${k===bestShop?'<span class="badge">Best per hour for '+qlabel+'</span>':''}</h3>
       <div class="req">${s.full} · ${s.req} · ${s.rate/10}% then −${s.drop/10}% per sale</div>
       <div class="small">Profit per world, selling ${qlabel} of each</div>
       <div class="big pos">${fmt(p.profit)}</div>
@@ -237,10 +238,11 @@ function render(){
         <span>GE money needed per world</span><span>${fmt(p.capital)}</span>
         <span>4h buy limit runs out after</span><span>${lim}</span>
       </div>
-      <div class="qtyrow">${[['5','q5'],['10','q10'],['All','qa']].map(([l,kk])=>`<div class="qty ${kk===qk?'on':''}"><div class="l">${l} each</div><div class="v">${fmt(alt[kk])}</div></div>`).join('')}</div>
+      <div class="qtyrow">${[['5','q5','5'],['10','q10','10'],['All','qa','all']].map(([l,kk,qv])=>`<div class="qty ${kk===qk&&k===PLANSHOP?'on':''}" data-q="${qv}" data-shop="${k}"><div class="l">${l} each</div><div class="v">${fmt(alt[kk])}</div><div class="l">per world</div></div>`).join('')}</div>
     </div>`;}).join('');
   document.querySelectorAll('.card[data-shop]').forEach(c=>c.onclick=()=>{PLANSHOP=c.dataset.shop;render();});
-  $('cardnote').textContent=`"Profit per world" uses your best ${Math.min(28,+$('slots').value||27)} items on a fresh world. "Realistic per hour" only lets you buy each item up to its 4h GE limit ÷ 4 and ${$('volpct').value}% of its daily HCW volume per hour, so as the best items run out it fills slots with the next best. The badge marks the shop with the higher realistic per-hour profit.`;
+  document.querySelectorAll('.qty[data-q]').forEach(b=>b.onclick=e=>{e.stopPropagation();PLANSHOP=b.dataset.shop;QTY=b.dataset.q;render();});
+  $('cardnote').textContent=`"Profit per world" uses your best ${Math.min(28,+$('slots').value||27)} items on a fresh world. "Realistic per hour" only lets you buy each item up to its 4h GE limit ÷ 4 and ${$('volpct').value}% of its daily HCW volume per hour, so as the best items run out it fills slots with the next best. The yellow outline is the shop shown in the inventory below; the badge marks the shop with the higher realistic per-hour profit.`;
 
   // plan table
   const P=plans[PLANSHOP];
