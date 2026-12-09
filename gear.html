@@ -79,7 +79,7 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
       <label class="f" title="Gear only: boss components like Claws of Callisto always show">Min main price (gear)<input id="minmg" type="number" min="0" step="50000" value="100000"></label>
       <label class="f"><span id="minvoll">Min HCW trades / 7 days</span><input id="minvol" type="number" min="0" value="1"></label>
       <div class="f wide"><span class="lab">Show</span><span class="seg" id="band"><button data-b="all" class="on">All</button><button data-b="hi">Pricier<span class="xs"> on HCW</span></button><button data-b="close">Close <span class="xs">(±15%)</span></button><button data-b="lo">Cheaper<span class="xs"> on HCW</span></button></span></div>
-      <div class="f wide"><span class="lab">Trend</span><span class="seg" id="days"><button data-d="1">1d</button><button data-d="3">3d</button><button data-d="7" class="on">7d</button><button data-d="14">14d</button></span></div>
+      <div class="f wide"><span class="lab">Trend</span><span class="seg" id="days"><button data-d="1">1d</button><button data-d="3" class="on">3d</button><button data-d="7">7d</button><button data-d="14">14d</button></span></div>
     </div>
     <div class="orow">
       <label class="ck" id="coswrap"><input type="checkbox" id="cos" checked> Hide cosmetics &amp; skilling tools</label>
@@ -125,9 +125,9 @@ const $=id=>document.getElementById(id);
 const fmt=n=>(n==null||isNaN(n))?'–':Math.round(n).toLocaleString('en-US');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const parseP=s=>{s=String(s).trim().toLowerCase().replace(/[, gp]/g,'');if(!s)return null;const m=s.match(/^([\d.]+)([kmb]?)$/);if(!m)return NaN;return Math.round(parseFloat(m[1])*({'':1,k:1e3,m:1e6,b:1e9})[m[2]])};
-let HID={},showHid=false,tab='pvm',TF={pvm:{minmg:'100000',minvol:'1'},all:{minmg:'0',minvol:'1'}},ITEMS=[],CP={},band='all',days=7,sortK='r',sortAsc=false,HIST={},histDays=0,editing=null;
-try{const s=JSON.parse(localStorage.getItem('hcwgear')||'{}');if(s.v===1){CP=s.cp||{};HID=s.hid||{};if(s.tab)tab=s.tab;if(s.tf){TF=Object.assign(TF,s.tf);}if(s.q!=null)$('q').value=s.q;if(s.slot!=null)$('slot').dataset.v=s.slot;if(s.minmg!=null)$('minmg').value=s.minmg;if(s.minvol!=null)$('minvol').value=s.minvol;if(s.band)band=s.band;if(s.days)days=s.days;if(s.cos!=null)$('cos').checked=s.cos;if(s.stale!=null)$('stale').checked=s.stale;if(s.sortK){sortK=s.sortK;sortAsc=!!s.sortAsc}}}catch(e){}
-const save=()=>{TF[tab]={minmg:$('minmg').value,minvol:$('minvol').value};try{localStorage.setItem('hcwgear',JSON.stringify({v:1,tf2:1,tab,tf:TF,cp:CP,hid:HID,q:$('q').value,slot:$('slot').value,minmg:$('minmg').value,minvol:$('minvol').value,band,days,cos:$('cos').checked,stale:$('stale').checked,sortK,sortAsc}))}catch(e){}};
+let HID={},showHid=false,tab='pvm',TF={pvm:{minmg:'100000',minvol:'1'},all:{minmg:'0',minvol:'1'}},ITEMS=[],CP={},band='all',days=3,sortK='r',sortAsc=false,HIST={},histDays=0,editing=null;
+try{const s=JSON.parse(localStorage.getItem('hcwgear')||'{}');if(s.v===1){CP=s.cp||{};HID=s.hid||{};if(s.tab)tab=s.tab;if(s.tf){TF=Object.assign(TF,s.tf);}if(s.q!=null)$('q').value=s.q;if(s.slot!=null)$('slot').dataset.v=s.slot;if(s.minmg!=null)$('minmg').value=s.minmg;if(s.minvol!=null)$('minvol').value=s.minvol;if(s.band)band=s.band;if(s.days)days=(s.days===7&&!s.d3)?3:s.days;if(s.cos!=null)$('cos').checked=s.cos;if(s.stale!=null)$('stale').checked=s.stale;if(s.sortK){sortK=s.sortK;sortAsc=!!s.sortAsc}}}catch(e){}
+const save=()=>{TF[tab]={minmg:$('minmg').value,minvol:$('minvol').value};try{localStorage.setItem('hcwgear',JSON.stringify({v:1,tf2:1,d3:1,tab,tf:TF,cp:CP,hid:HID,q:$('q').value,slot:$('slot').value,minmg:$('minmg').value,minvol:$('minvol').value,band,days,cos:$('cos').checked,stale:$('stale').checked,sortK,sortAsc}))}catch(e){}};
 $('slot').innerHTML+=Object.entries(SLOTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 if($('slot').dataset.v)$('slot').value=$('slot').dataset.v;
 $('minmg').value=TF[tab].minmg;$('minvol').value=TF[tab].minvol;
@@ -209,7 +209,7 @@ function spark(id){
   return `<svg class="sp" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" aria-label="multiplier ${vs[0].toFixed(2)} to ${vs[vs.length-1].toFixed(2)}"><polyline points="${xy}" fill="none" stroke="${col}" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.2" fill="${col}"/><title>${a.map(v=>v==null?'–':v.toFixed(2)+'×').join(' → ')}</title></svg>`;
 }
 const rowH=r=>`<tr data-id="${r.id}">
-    <td class="l"><a href="https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=${r.id}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.ago?` <span class="dim" title="No HCW trades in the last 24h: price from the most recent day it traded">·${r.ago}d ago</span>`:r.stale?' <span class="dim" title="No HCW trades in 24h: last trade price">·last trade</span>':''}</td>
+    <td class="l"><a href="https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=${r.id}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.ago?` <span class="dim" title="No HCW trades in the last 24h: price from the most recent day it traded">·${r.ago}d ago</span>`:r.stale?' <span class="dim" title="No HCW trades in the last 7 days: price is the last trade ever recorded">·7+ days</span>':''}</td>
     <td class="l dim">${SLOTS[r.slot]||''}</td>
     <td class="ed ${r.c.hc!=null?'cus':''}" data-f="hc">${r.hc?fmt(r.hc):'<span class="dim">unpriced · click to set</span>'}${r.c.hc!=null?'<button class="rs" data-rs="hc" aria-label="Reset HCW price">×</button>':''}</td>
     <td class="ed ${r.c.mg!=null?'cus':''}" data-f="mg">${fmt(r.mg)}${r.c.mg!=null?'<button class="rs" data-rs="mg" aria-label="Reset main price">×</button>':''}</td>
