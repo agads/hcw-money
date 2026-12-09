@@ -13,11 +13,22 @@ header{padding:18px 20px 10px;border-bottom:1px solid var(--line)}
 h1{margin:0;font-size:20px}
 .sub{color:var(--muted);font-size:13px;margin-top:4px;max-width:900px}
 .wrap{padding:14px 20px 40px;max-width:1500px;margin:0 auto}
-.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
-.controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-.controls label.ck{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--text);min-height:34px}
-.controls input,.controls select{background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:16px}
-.controls input[type=number]{width:130px}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.frow{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+.f .lab{line-height:1}
+.controls input,.controls select,.mine input{background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:0 10px;height:36px;font:inherit;font-size:16px}
+.controls select{min-width:170px}.controls input[type=number]{width:130px}
+.seg button{height:34px}
+.orow{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.controls label.ck{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer}
+.controls label.ck input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.mine{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-bottom:12px}
+.mine .mt{font-size:12px;color:var(--muted);margin-right:4px}
+.mine .sp2{flex:1}
+.lnk{background:none;border:none;color:var(--muted);padding:6px 4px;font-size:13px}.lnk:hover{color:var(--text);text-decoration:underline}
+.lnk.on{color:var(--accent)}
+@media(max-width:640px){.xs{display:none}}
 button{background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
 button:hover{border-color:var(--accent)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex-wrap:wrap}
@@ -25,7 +36,8 @@ button:hover{border-color:var(--accent)}
 .seg button:last-child{border-right:none}
 .seg button.on{background:var(--accent);color:#111;font-weight:600}
 .tabbar{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 0;border-bottom:1px solid var(--line)}.tabs{display:flex;gap:0}.srch{position:relative;flex:0 1 340px;margin-bottom:6px}.srch input{width:100%;background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px 34px 8px 10px;font:inherit;font-size:16px}.srch input:focus{outline:none;border-color:var(--accent)}.srch input::-webkit-search-cancel-button{display:none}.qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:18px;padding:2px 8px;display:none}.qx.on{display:block}.qx:hover{color:var(--text)}@media(max-width:640px){.srch{flex:1 1 100%;order:2;margin:6px 0 8px}.tabbar{border-bottom:none}.tabs{border-bottom:1px solid var(--line);width:100%}}.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 18px;font-size:15px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}.tabs button .n{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
-.addrow{display:flex;gap:6px;flex-wrap:wrap}.addrow #addname{width:220px}.addrow #addprice{width:110px}
+.addrow{display:flex;gap:6px;flex-wrap:wrap}.addrow #addname{width:260px}.addrow #addprice{width:140px}.addrow button{height:36px}
+@media(max-width:640px){.addrow,.addrow #addname{width:100%}.addrow #addname{flex:1 1 100%}.mine .sp2{display:none}.f{flex:1 1 140px}.f.wide{flex:1 1 100%}.f.wide .seg{display:flex;width:100%;flex-wrap:nowrap}.f.wide .seg button{flex:1;padding:0 4px;font-size:13px;white-space:nowrap}.controls select,.controls input[type=number]{width:100%;min-width:0}}
 .statusrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}.statusrow .status{margin:0}#reload{padding:5px 12px;font-size:13px}#reload:disabled{opacity:.6;cursor:wait}
 .status{color:var(--muted);font-size:12px;margin:6px 0 10px}
 .err{color:var(--neg)}
@@ -62,17 +74,26 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
 </header>
 <div class="wrap">
   <div class="controls">
-    <label>Slot<select id="slot"><option value="">All slots</option></select></label>
-    <label title="Gear only: boss components like Claws of Callisto always show">Min main-game price (gear)<input id="minmg" type="number" min="0" step="50000" value="100000"></label>
-    <label><span id="minvoll">Min HCW trades / 7 days</span><input id="minvol" type="number" min="0" value="1"></label>
-    <label>Show<span class="seg" id="band"><button data-b="all" class="on">All</button><button data-b="hi">Pricier on HCW</button><button data-b="close">Close (±15%)</button><button data-b="lo">Cheaper on HCW</button></span></label>
-    <label>Trend<span class="seg" id="days"><button data-d="1">1 day</button><button data-d="3">3 days</button><button data-d="7" class="on">7 days</button><button data-d="14">14 days</button></span></label>
-    <label class="ck" id="coswrap"><input type="checkbox" id="cos" checked> Hide cosmetics &amp; skilling tools</label>
-    <label class="ck" id="stalewrap"><input type="checkbox" id="stale"> Include items last traded over 7 days ago</label>
-    <label>Add a price traded outside the GE<span class="addrow"><input id="addname" list="allnames" placeholder="item name…" autocomplete="off"><input id="addprice" placeholder="e.g. 85m" inputmode="decimal"><button id="addbtn">Add</button></span><span id="addmsg" class="dim"></span></label>
+    <div class="frow">
+      <label class="f">Slot<select id="slot"><option value="">All slots</option></select></label>
+      <label class="f" title="Gear only: boss components like Claws of Callisto always show">Min main price (gear)<input id="minmg" type="number" min="0" step="50000" value="100000"></label>
+      <label class="f"><span id="minvoll">Min HCW trades / 7 days</span><input id="minvol" type="number" min="0" value="1"></label>
+      <div class="f wide"><span class="lab">Show</span><span class="seg" id="band"><button data-b="all" class="on">All</button><button data-b="hi">Pricier<span class="xs"> on HCW</span></button><button data-b="close">Close <span class="xs">(±15%)</span></button><button data-b="lo">Cheaper<span class="xs"> on HCW</span></button></span></div>
+      <div class="f wide"><span class="lab">Trend</span><span class="seg" id="days"><button data-d="1">1d</button><button data-d="3">3d</button><button data-d="7" class="on">7d</button><button data-d="14">14d</button></span></div>
+    </div>
+    <div class="orow">
+      <label class="ck" id="coswrap"><input type="checkbox" id="cos" checked> Hide cosmetics &amp; skilling tools</label>
+      <label class="ck" id="stalewrap"><input type="checkbox" id="stale"> Include items last traded over 7 days ago</label>
+    </div>
+  </div>
+  <div class="mine">
+    <span class="mt">Your prices</span>
+    <span class="addrow"><input id="addname" list="allnames" placeholder="Item traded outside the GE…" autocomplete="off" aria-label="Item name"><input id="addprice" placeholder="Price, e.g. 85m" inputmode="decimal" aria-label="Price"><button id="addbtn">Add price</button></span>
+    <span id="addmsg" class="dim"></span>
     <datalist id="allnames"></datalist>
-    <button id="hidbtn">Removed items</button>
-    <button id="clr">Clear custom prices</button>
+    <span class="sp2"></span>
+    <button id="hidbtn" class="lnk">Removed items</button>
+    <button id="clr" class="lnk">Clear custom prices</button>
   </div>
   <div class="cards" id="cards"></div>
   <div class="statusrow"><button id="reload" title="Fetch the latest HCW and main-game prices">↻ Reload prices</button><div class="status" id="status">Loading prices…</div></div>
