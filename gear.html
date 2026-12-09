@@ -36,7 +36,7 @@ th{position:sticky;top:0;background:#141821;color:var(--muted);font-weight:600;f
 th.s::after{content:" ▼"}th.s.asc::after{content:" ▲"}
 td.l,th.l{text-align:left}
 tbody tr:hover{background:#151922}
-.x{font-weight:700}.hi{color:var(--neg)}.lo{color:var(--pos)}.mid{color:var(--text)}
+.x{font-weight:700}.hi{color:var(--pos)}.lo{color:var(--neg)}.mid{color:var(--text)}
 td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-3px}
 td.cus{color:var(--accent)}td.cus::before{content:"✎ ";font-size:11px}
 td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;font:inherit;font-size:16px;text-align:right}
@@ -70,13 +70,13 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
   <div class="tw"><table><thead><tr>
     <th class="l" data-k="name">Item</th><th class="l" data-k="slot">Slot</th>
     <th data-k="hc">HCW price</th><th data-k="mg">Main price</th><th data-k="r">Multiplier</th>
-    <th data-k="tr" class="l">Trend</th><th data-k="chg">Change</th>
+    <th data-k="tr" class="l">Trend</th><th data-k="chg" title="How much the multiplier moved over the trend window: +25% means 2.00× became 2.50×">Multiplier change</th>
     <th data-k="vol">HCW trades/24h</th><th data-k="mvol">Main trades/24h</th></tr></thead>
     <tbody id="tb"></tbody></table></div>
   <div class="note">
     Price = the average of the 24-hour average buy and sell prices. Items with no HCW trades in 24 hours are hidden unless you tick the box, which falls back to the last trade (often a single listing, so treat it with care).<br>
     <b>Custom prices:</b> click an HCW or main price to type your own (k, m and b work, e.g. 95m). Custom prices are shown in gold, saved in this browser, and used for the multiplier. Clear the box to go back to the market price. Items you've priced always show, whatever the filters.<br>
-    <b>Trend:</b> the daily multiplier over the last 7 or 14 days from market prices (custom prices don't change it). Days with no trades are skipped. Change compares today's market multiplier with the oldest day shown. Green = HCW getting cheaper relative to main, red = pricier.
+    <b>Trend:</b> the daily multiplier over the last 7 or 14 days from market prices (custom prices don't change it). Days with no trades are skipped. <b>Multiplier change</b> is how much the multiplier itself moved from the oldest day shown to today, e.g. 2.00× → 2.50× is +25%, and 2.00× → 1.50× is −25%. It says nothing about whether the item is cheap or expensive, only which way its HCW premium is heading.<br><b>Colours:</b> green = high or rising multiplier (pricier on HCW, or getting pricier), red = low or falling multiplier (cheaper on HCW, or getting cheaper), grey = roughly flat or within 15% of main.
   </div>
 </div>
 <script>
@@ -148,7 +148,7 @@ function spark(id){
   if(pts.length<2)return '<span class="dim">–</span>';
   const W=90,Hh=22,n=Math.max(a.length-1,1),vs=pts.map(p=>p[1]),lo=Math.min(...vs),hi=Math.max(...vs),span=hi-lo||hi*0.05||1;
   const xy=pts.map(([i,v])=>`${(i/n*(W-4)+2).toFixed(1)},${(Hh-3-(v-lo)/span*(Hh-6)).toFixed(1)}`).join(' ');
-  const up=vs[vs.length-1]>vs[0]*1.02,down=vs[vs.length-1]<vs[0]/1.02,col=up?'#ef6b6b':down?'#6fcf7f':'#9aa3b2';
+  const up=vs[vs.length-1]>vs[0]*1.02,down=vs[vs.length-1]<vs[0]/1.02,col=up?'#6fcf7f':down?'#ef6b6b':'#9aa3b2';
   const last=xy.split(' ').pop().split(',');
   return `<svg class="sp" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" aria-label="multiplier ${vs[0].toFixed(2)} to ${vs[vs.length-1].toFixed(2)}"><polyline points="${xy}" fill="none" stroke="${col}" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.2" fill="${col}"/><title>${a.map(v=>v==null?'–':v.toFixed(2)+'×').join(' → ')}</title></svg>`;
 }
