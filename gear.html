@@ -24,7 +24,7 @@ button:hover{border-color:var(--accent)}
 .seg button{border:none;border-radius:0;border-right:1px solid var(--line);padding:6px 12px}
 .seg button:last-child{border-right:none}
 .seg button.on{background:var(--accent);color:#111;font-weight:600}
-.tabs{display:flex;gap:0;margin:0 0 12px;border-bottom:1px solid var(--line)}.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 18px;font-size:15px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}.tabs button .n{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.tabs{display:flex;gap:0;margin:4px 0 0;border-bottom:1px solid var(--line)}.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 18px;font-size:15px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}.tabs button .n{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
 .addrow{display:flex;gap:6px;flex-wrap:wrap}.addrow #addname{width:220px}.addrow #addprice{width:110px}
 .status{color:var(--muted);font-size:12px;margin:6px 0 10px}
 .err{color:var(--neg)}
@@ -54,30 +54,30 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
 <nav class="topnav"><span class="brand">HCW Money</span><a href="./">Money makers</a><a href="shops">Shop selling</a><a href="gear" class="on" aria-current="page">Price multipliers</a></nav>
 <header>
   <h1>HCW price multipliers</h1>
-  <div class="sub">Hardcore Worlds price divided by main-game price. <b>PvM items</b>: gear, the parts and unequipable forms it's made from (magic fang, crystal seeds, hilts, sigils, uncharged weapons) and supplies (potions, food, runes). <b>All items</b>: everything that traded on the HCW GE in the last 24 hours. 3× means it costs three times as much on HCW; 0.5× means half. Prices are 24-hour averages from the OSRS Wiki price API and load live on every refresh. Click any price to set your own.</div>
+  <div class="sub">Hardcore Worlds price divided by main-game price. <b>PvM items</b>: gear, the parts and unequipable forms it's made from (magic fang, crystal seeds, hilts, sigils, uncharged weapons) and supplies (potions, food, runes). <b>All items</b>: everything that traded on the HCW GE in the last 7 days (items with no trades today use the price from the most recent day they traded). 3× means it costs three times as much on HCW; 0.5× means half. Prices are 24-hour averages from the OSRS Wiki price API and load live on every refresh. Click any price to set your own.</div>
 </header>
 <div class="wrap">
-  <div class="tabs" id="tabs" role="tablist"><button data-t="pvm" role="tab">PvM items<span class="n" id="n-pvm"></span></button><button data-t="all" role="tab">All items<span class="n" id="n-all"></span></button></div>
   <div class="controls">
     <label>Search<input id="q" placeholder="item…"></label>
     <label>Slot<select id="slot"><option value="">All slots</option></select></label>
     <label title="Supplies (potions, food, runes) are never hidden by this">Min main-game price<input id="minmg" type="number" min="0" step="50000" value="100000"></label>
-    <label>Min HCW trades / 24h<input id="minvol" type="number" min="0" value="1"></label>
+    <label><span id="minvoll">Min HCW trades / 24h</span><input id="minvol" type="number" min="0" value="1"></label>
     <label>Show<span class="seg" id="band"><button data-b="all" class="on">All</button><button data-b="hi">Pricier on HCW</button><button data-b="close">Close (±15%)</button><button data-b="lo">Cheaper on HCW</button></span></label>
     <label>Trend<span class="seg" id="days"><button data-d="7" class="on">7 days</button><button data-d="14">14 days</button></span></label>
     <label class="ck" id="coswrap"><input type="checkbox" id="cos" checked> Hide cosmetics &amp; skilling tools</label>
-    <label class="ck"><input type="checkbox" id="stale"> Include items with no HCW trades today</label>
+    <label class="ck" id="stalewrap"><input type="checkbox" id="stale"> Include items with no HCW trades today</label>
     <label>Add a price traded outside the GE<span class="addrow"><input id="addname" list="allnames" placeholder="item name…" autocomplete="off"><input id="addprice" placeholder="e.g. 85m" inputmode="decimal"><button id="addbtn">Add</button></span><span id="addmsg" class="dim"></span></label>
     <datalist id="allnames"></datalist>
     <button id="clr">Clear custom prices</button>
   </div>
   <div class="cards" id="cards"></div>
   <div class="status" id="status">Loading prices…</div>
+  <div class="tabs" id="tabs" role="tablist"><button data-t="pvm" role="tab">PvM items<span class="n" id="n-pvm"></span></button><button data-t="all" role="tab">All items<span class="n" id="n-all"></span></button></div>
   <div class="tw"><table><thead><tr>
     <th class="l" data-k="name">Item</th><th class="l" data-k="slot">Slot</th>
     <th data-k="hc">HCW price</th><th data-k="mg">Main price</th><th data-k="r">Multiplier</th>
     <th data-k="tr" class="l">Trend</th><th data-k="chg" title="How much the multiplier moved over the trend window: +25% means 2.00× became 2.50×">Multiplier change</th>
-    <th data-k="vol">HCW trades/24h</th><th data-k="mvol">Main trades/24h</th></tr></thead>
+    <th data-k="vol">HCW trades/24h</th><th data-k="vol7">HCW trades/7d</th><th data-k="mvol">Main trades/24h</th></tr></thead>
     <tbody id="tb"></tbody></table></div>
   <div class="note">
     Price = the average of the 24-hour average buy and sell prices. Items with no HCW trades in 24 hours are hidden unless you tick the box, which falls back to the last trade (often a single listing, so treat it with care). Searching for an item always shows it, even if it has never traded on HCW (e.g. enhanced crystal weapon seed), so you can set a price for it. For a sale you saw outside the GE, use <b>Add a price traded outside the GE</b>: pick the item, type the price, and it's saved as a custom price that always shows on both tabs.<br>
@@ -101,7 +101,7 @@ const save=()=>{TF[tab]={minmg:$('minmg').value,minvol:$('minvol').value};try{lo
 $('slot').innerHTML+=Object.entries(SLOTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 if($('slot').dataset.v)$('slot').value=$('slot').dataset.v;
 $('minmg').value=TF[tab].minmg;$('minvol').value=TF[tab].minvol;
-const segs=()=>{for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===tab);$('coswrap').style.display=tab==='pvm'?'':'none';for(const b of $('band').children)b.classList.toggle('on',b.dataset.b===band);for(const b of $('days').children)b.classList.toggle('on',+b.dataset.d===days)};
+const segs=()=>{for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===tab);$('coswrap').style.display=$('stalewrap').style.display=tab==='pvm'?'':'none';$('minvoll').textContent=tab==='all'?'Min HCW trades / 7 days':'Min HCW trades / 24h';for(const b of $('band').children)b.classList.toggle('on',b.dataset.b===band);for(const b of $('days').children)b.classList.toggle('on',+b.dataset.d===days)};
 const mid24=d=>{if(!d)return null;const a=[d.avgHighPrice,d.avgLowPrice].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
 const midL=d=>{if(!d)return null;const a=[d.high,d.low].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u.replace(/^.*\/api\//,'')+' '+r.status);return r.json()});
@@ -129,7 +129,10 @@ async function loadHist(){
   if(want!==days)return;
   for(const it of ITEMS){
     const arr=ts.slice().reverse().map(t=>{const a=mid24(res[t].h[it.id]),b=mid24(res[t].g[it.id]);return a&&b?a/b:null});
-    arr.push(it.hc24&&it.mg?it.hc24/it.mg:null);HIST[it.id]=arr}
+    arr.push(it.hc24&&it.mg?it.hc24/it.mg:null);HIST[it.id]=arr;
+    let v7=it.vol,hw=null,ago=null;
+    for(let d=1;d<=6&&d<=ts.length;d++){const h=res[ts[d-1]].h[it.id];if(!h)continue;v7+=(h.highPriceVolume||0)+(h.lowPriceVolume||0);if(hw==null){const m=mid24(h);if(m){hw=m;ago=d}}}
+    it.vol7=v7;it.hcW=hw;it.wAgo=ago}
   histDays=want;$('status').textContent=st+` · trend: last ${want} days`;render();
 }
 function view(){
@@ -139,15 +142,16 @@ function view(){
     const c=CP[it.id]||{};
     if(tab==='pvm'&&!it.pvm&&c.hc==null&&c.mg==null)continue;
     const c0=c,custom=c.hc!=null||c.mg!=null;
-    const hc=c.hc??(it.hc24??(stale?it.hcL:null)),mg=c.mg??it.mg;
+    const wk=tab==='all';
+    const hc=c.hc??(it.hc24??(wk?it.hcW:(stale?it.hcL:null))),mg=c.mg??it.mg;
     const hit=q&&it.name.toLowerCase().includes(q);
     if(!custom&&!hit){
-      if(!hc||!mg)continue;if(mg<minmg&&it.slot!=='p')continue;if(it.vol<minvol&&!(stale&&!it.hc24))continue;if(stale&&!it.hc24&&minvol>0&&it.vol>0&&it.vol<minvol)continue;if(cos&&tab==='pvm'&&it.cos)continue}
+      if(!hc||!mg)continue;if(mg<minmg&&it.slot!=='p')continue;if(wk){if((it.vol7??it.vol)<Math.max(minvol,1))continue}else if(it.hc24){if(it.vol<minvol)continue}else if(!stale)continue;if(cos&&tab==='pvm'&&it.cos)continue}
     if(q&&!it.name.toLowerCase().includes(q))continue;if(slot&&it.slot!==slot)continue;
     const r=hc&&mg?hc/mg:null;
     if(band==='hi'&&!(r>1.15))continue;if(band==='lo'&&!(r<1/1.15))continue;if(band==='close'&&!(r>=1/1.15&&r<=1.15))continue;
     const H=(HIST[it.id]||[]).filter(x=>x!=null);const chg=H.length>1?H[H.length-1]/H[0]-1:null;
-    out.push({...it,hc,mg,r,chg,tr:chg,stale:!it.hc24&&c.hc==null&&!!hc,custom,c});
+    out.push({...it,hc,mg,r,chg,tr:chg,stale:!it.hc24&&c.hc==null&&!!hc,ago:!it.hc24&&c.hc==null&&wk&&it.hcW?it.wAgo:null,custom,c});
   }
   const k=sortK,d=sortAsc?1:-1;
   out.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return(typeof x==='string'?x.localeCompare(y):x-y)*d});
@@ -171,16 +175,16 @@ function render(){
   $('cards').innerHTML=[['Items shown',rows.length.toLocaleString('en-US')],['Median multiplier',med?med.toFixed(2)+'×':'–'],['≥1.5× on HCW',rs.filter(x=>x>=1.5).length],['≤0.67× on HCW',rs.filter(x=>x<=1/1.5).length],['Custom prices',Object.keys(CP).length]].map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   const shown=rows.slice(0,1000);
   $('tb').innerHTML=shown.map(r=>`<tr data-id="${r.id}">
-    <td class="l"><a href="https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=${r.id}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.stale?' <span class="dim" title="No HCW trades in 24h: last trade price">·last trade</span>':''}</td>
+    <td class="l"><a href="https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=${r.id}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.ago?` <span class="dim" title="No HCW trades in the last 24h: price from the most recent day it traded">·${r.ago}d ago</span>`:r.stale?' <span class="dim" title="No HCW trades in 24h: last trade price">·last trade</span>':''}</td>
     <td class="l dim">${SLOTS[r.slot]||''}</td>
     <td class="ed ${r.c.hc!=null?'cus':''}" data-f="hc">${r.hc?fmt(r.hc):'<span class="dim">no HCW price · set</span>'}${r.c.hc!=null?'<button class="rs" data-rs="hc" aria-label="Reset HCW price">×</button>':''}</td>
     <td class="ed ${r.c.mg!=null?'cus':''}" data-f="mg">${fmt(r.mg)}${r.c.mg!=null?'<button class="rs" data-rs="mg" aria-label="Reset main price">×</button>':''}</td>
     <td class="x ${cls(r.r)}">${r.r!=null?r.r.toFixed(2)+'×':'–'}</td>
     <td class="l">${spark(r.id)}</td>
     <td class="${r.chg==null?'dim':r.chg>0.02?'hi':r.chg<-0.02?'lo':'dim'}">${r.chg==null?'–':(r.chg>0?'+':'')+(r.chg*100).toFixed(0)+'%'}</td>
-    <td>${fmt(r.vol)}</td><td class="dim">${fmt(r.mvol)}</td></tr>`).join('')||`<tr><td class="l" colspan="9">No items match these filters.</td></tr>`;
+    <td>${fmt(r.vol)}</td><td>${fmt(r.vol7)}</td><td class="dim">${fmt(r.mvol)}</td></tr>`).join('')||`<tr><td class="l" colspan="10">No items match these filters.</td></tr>`;
   for(const th of document.querySelectorAll('th')){th.classList.toggle('s',th.dataset.k===sortK);th.classList.toggle('asc',th.dataset.k===sortK&&sortAsc)}
-  if(rows.length>1000)$('tb').insertAdjacentHTML('beforeend',`<tr><td class="l dim" colspan="9">Showing the first 1,000 of ${rows.length.toLocaleString('en-US')}. Narrow the filters to see more.</td></tr>`);
+  if(rows.length>1000)$('tb').insertAdjacentHTML('beforeend',`<tr><td class="l dim" colspan="10">Showing the first 1,000 of ${rows.length.toLocaleString('en-US')}. Narrow the filters to see more.</td></tr>`);
 }
 function startEdit(td){
   const tr=td.closest('tr'),id=tr.dataset.id,f=td.dataset.f,it=ITEMS.find(x=>x.id===id);
