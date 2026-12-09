@@ -26,6 +26,7 @@ button:hover{border-color:var(--accent)}
 .seg button.on{background:var(--accent);color:#111;font-weight:600}
 .tabbar{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 0;border-bottom:1px solid var(--line)}.tabs{display:flex;gap:0}.srch{position:relative;flex:0 1 340px;margin-bottom:6px}.srch input{width:100%;background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px 34px 8px 10px;font:inherit;font-size:16px}.srch input:focus{outline:none;border-color:var(--accent)}.srch input::-webkit-search-cancel-button{display:none}.qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:18px;padding:2px 8px;display:none}.qx.on{display:block}.qx:hover{color:var(--text)}@media(max-width:640px){.srch{flex:1 1 100%;order:2;margin:6px 0 8px}.tabbar{border-bottom:none}.tabs{border-bottom:1px solid var(--line);width:100%}}.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 18px;font-size:15px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}.tabs button .n{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
 .addrow{display:flex;gap:6px;flex-wrap:wrap}.addrow #addname{width:220px}.addrow #addprice{width:110px}
+.statusrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}.statusrow .status{margin:0}#reload{padding:5px 12px;font-size:13px}#reload:disabled{opacity:.6;cursor:wait}
 .status{color:var(--muted);font-size:12px;margin:6px 0 10px}
 .err{color:var(--neg)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
@@ -74,7 +75,7 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
     <button id="clr">Clear custom prices</button>
   </div>
   <div class="cards" id="cards"></div>
-  <div class="status" id="status">Loading prices…</div>
+  <div class="statusrow"><button id="reload" title="Fetch the latest HCW and main-game prices">↻ Reload prices</button><div class="status" id="status">Loading prices…</div></div>
   <div class="tabbar"><div class="tabs" id="tabs" role="tablist"><button data-t="pvm" role="tab">PvM items<span class="n" id="n-pvm"></span></button><button data-t="all" role="tab">All items<span class="n" id="n-all"></span></button></div><div class="srch"><input id="q" type="search" placeholder="Search items…  ( / )" aria-label="Search items" autocomplete="off"><button id="qx" class="qx" aria-label="Clear search">×</button></div></div>
   <div class="tw"><table><thead><tr>
     <th class="l" data-k="name">Item</th><th class="l" data-k="slot">Slot</th>
@@ -112,10 +113,11 @@ $('minmg').value=TF[tab].minmg;$('minvol').value=TF[tab].minvol;
 const segs=()=>{const nh=Object.keys(HID).length;$('hidbtn').style.display=tab==='pvm'&&(nh||showHid)?'':'none';$('hidbtn').textContent=showHid?'← Back to PvM list':`Removed items (${nh})`;$('hidbtn').classList.toggle('on',showHid);for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===tab);$('coswrap').style.display=$('stalewrap').style.display=tab==='pvm'?'':'none';for(const b of $('band').children)b.classList.toggle('on',b.dataset.b===band);for(const b of $('days').children)b.classList.toggle('on',+b.dataset.d===days)};
 const mid24=d=>{if(!d)return null;const a=[d.avgHighPrice,d.avgLowPrice].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
 const midL=d=>{if(!d)return null;const a=[d.high,d.low].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
-const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u.replace(/^.*\/api\//,'')+' '+r.status);return r.json()});
+const getJ=(u,nc)=>fetch(u,nc?{cache:'no-store'}:{}).then(r=>{if(!r.ok)throw new Error(u.replace(/^.*\/api\//,'')+' '+r.status);return r.json()});
 async function load(){
+  $('reload').disabled=true;$('reload').textContent='Reloading…';
   try{
-    const [map,h24,hl,m24,ml]=await Promise.all([getJ(HC+'mapping'),getJ(HC+'24h'),getJ(HC+'latest'),getJ(MG+'24h'),getJ(MG+'latest')]);
+    const [map,h24,hl,m24,ml]=await Promise.all([getJ(HC+'mapping'),getJ(HC+'24h',1),getJ(HC+'latest',1),getJ(MG+'24h',1),getJ(MG+'latest',1)]);
     const names={};for(const m of map)names[m.id]=m.name;
     ITEMS=map.map(m=>[String(m.id),EQ[m.id]||'o']).map(([id,slot])=>{
       const h=h24.data[id],g=m24.data[id];
@@ -124,8 +126,9 @@ async function load(){
     $('allnames').innerHTML=ITEMS.map(it=>`<option value="${esc(it.name)}">`).join('');
     HIST={};for(const it of ITEMS){const m=it.hc24&&it.mg?it.hc24/it.mg:null;HIST[it.id]=[m]}
     $('status').textContent=`Prices loaded ${new Date().toLocaleTimeString()} · ${ITEMS.length.toLocaleString('en-US')} items on HCW`;
-    render();loadHist();
-  }catch(e){$('status').innerHTML=`<span class="err">Couldn't load prices (${esc(e.message)}). Refresh to retry.</span>`}
+    render();await loadHist();
+  }catch(e){$('status').innerHTML=`<span class="err">Couldn't load prices (${esc(e.message)}). Try Reload prices again.</span>`}
+  $('reload').disabled=false;$('reload').textContent='↻ Reload prices';
 }
 const RES={};
 async function loadHist(){
@@ -242,6 +245,7 @@ $('addbtn').addEventListener('click',addP);for(const id of['addname','addprice']
 $('hidbtn').addEventListener('click',()=>{showHid=!showHid;segs();render()});
 $('clr').addEventListener('click',()=>{if(!Object.keys(CP).length)return;if($('clr').dataset.arm){CP={};delete $('clr').dataset.arm;$('clr').textContent='Clear custom prices';save();render()}else{$('clr').dataset.arm=1;$('clr').textContent='Click again to clear all';setTimeout(()=>{delete $('clr').dataset.arm;$('clr').textContent='Clear custom prices'},3000)}});
 segs();load();
+$('reload').addEventListener('click',()=>{if(!$('reload').disabled)load()});
 }
 </script>
 </body>
