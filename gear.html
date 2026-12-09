@@ -38,6 +38,7 @@ th{position:sticky;top:0;background:#141821;color:var(--muted);font-weight:600;f
 th.s::after{content:" ▼"}th.s.asc::after{content:" ▲"}
 td.l,th.l{text-align:left}
 tbody tr:hover{background:#151922}
+td.act{width:1%;padding:4px 8px}.hb{padding:3px 9px;font-size:12px}.hb.rm{background:none;border-color:transparent;color:var(--muted)}.hb.rm:hover{color:var(--neg);border-color:var(--neg)}
 tr.sep td{background:#12151b;color:var(--muted);font-size:12px;padding:10px;white-space:normal;border-top:2px solid var(--line)}
 .x{font-weight:700}.hi{color:var(--pos)}.lo{color:var(--neg)}.mid{color:var(--text)}
 td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-3px}
@@ -63,11 +64,12 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
     <label>Min main-game price<input id="minmg" type="number" min="0" step="50000" value="100000"></label>
     <label><span id="minvoll">Min HCW trades / 7 days</span><input id="minvol" type="number" min="0" value="1"></label>
     <label>Show<span class="seg" id="band"><button data-b="all" class="on">All</button><button data-b="hi">Pricier on HCW</button><button data-b="close">Close (±15%)</button><button data-b="lo">Cheaper on HCW</button></span></label>
-    <label>Trend<span class="seg" id="days"><button data-d="7" class="on">7 days</button><button data-d="14">14 days</button></span></label>
+    <label>Trend<span class="seg" id="days"><button data-d="1">1 day</button><button data-d="3">3 days</button><button data-d="7" class="on">7 days</button><button data-d="14">14 days</button></span></label>
     <label class="ck" id="coswrap"><input type="checkbox" id="cos" checked> Hide cosmetics &amp; skilling tools</label>
     <label class="ck" id="stalewrap"><input type="checkbox" id="stale"> Include items last traded over 7 days ago</label>
     <label>Add a price traded outside the GE<span class="addrow"><input id="addname" list="allnames" placeholder="item name…" autocomplete="off"><input id="addprice" placeholder="e.g. 85m" inputmode="decimal"><button id="addbtn">Add</button></span><span id="addmsg" class="dim"></span></label>
     <datalist id="allnames"></datalist>
+    <button id="hidbtn">Removed items</button>
     <button id="clr">Clear custom prices</button>
   </div>
   <div class="cards" id="cards"></div>
@@ -77,12 +79,12 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
     <th class="l" data-k="name">Item</th><th class="l" data-k="slot">Slot</th>
     <th data-k="hc">HCW price</th><th data-k="mg">Main price</th><th data-k="r">Multiplier</th>
     <th data-k="tr" class="l">Trend</th><th data-k="chg" title="How much the multiplier moved over the trend window: +25% means 2.00× became 2.50×">Multiplier change</th>
-    <th data-k="vol">HCW trades/24h</th><th data-k="vol7">HCW trades/7d</th><th data-k="mvol">Main trades/24h</th></tr></thead>
+    <th data-k="vol">HCW trades/24h</th><th data-k="vol7">HCW trades/7d</th><th data-k="mvol">Main trades/24h</th><th class="act" aria-label="Remove"></th></tr></thead>
     <tbody id="tb"></tbody></table></div>
   <div class="note">
     Price = the average of the 24-hour average buy and sell prices. Items with no HCW trades today use the most recent day they traded in the last 7 days (marked like ·3d ago). On the PvM tab, PvM items with no trades in that time are listed at the bottom as unpriced, so you can type in a price; ticking the box uses their last-ever trade instead (often a single listing, so treat it with care). Searching for an item always shows it, even if it has never traded on HCW (e.g. enhanced crystal weapon seed), so you can set a price for it. For a sale you saw outside the GE, use <b>Add a price traded outside the GE</b>: pick the item, type the price, and it's saved as a custom price that always shows on both tabs.<br>
     <b>Custom prices:</b> click an HCW or main price to type your own (k, m and b work, e.g. 95m). Custom prices are shown in gold, saved in this browser, and used for the multiplier. Clear the box to go back to the market price. Items you've priced always show, whatever the filters.<br>
-    <b>Trend:</b> the daily multiplier over the last 7 or 14 days from market prices (custom prices don't change it). Days with no trades are skipped. <b>Multiplier change</b> is how much the multiplier itself moved from the oldest day shown to today, e.g. 2.00× → 2.50× is +25%, and 2.00× → 1.50× is −25%. It says nothing about whether the item is cheap or expensive, only which way its HCW premium is heading.<br><b>Colours:</b> green = high or rising multiplier (pricier on HCW, or getting pricier), red = low or falling multiplier (cheaper on HCW, or getting cheaper), grey = roughly flat or within 15% of main.
+    <b>Trend:</b> the daily multiplier over the last 1, 3, 7 or 14 days from market prices (custom prices don't change it). Days with no trades are skipped. <b>Multiplier change</b> is how much the multiplier itself moved from the oldest day shown to today, e.g. 2.00× → 2.50× is +25%, and 2.00× → 1.50× is −25%. It says nothing about whether the item is cheap or expensive, only which way its HCW premium is heading.<br><b>Colours:</b> green = high or rising multiplier (pricier on HCW, or getting pricier), red = low or falling multiplier (cheaper on HCW, or getting cheaper), grey = roughly flat or within 15% of main.
   </div>
 </div>
 <script>
@@ -95,13 +97,13 @@ const $=id=>document.getElementById(id);
 const fmt=n=>(n==null||isNaN(n))?'–':Math.round(n).toLocaleString('en-US');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const parseP=s=>{s=String(s).trim().toLowerCase().replace(/[, gp]/g,'');if(!s)return null;const m=s.match(/^([\d.]+)([kmb]?)$/);if(!m)return NaN;return Math.round(parseFloat(m[1])*({'':1,k:1e3,m:1e6,b:1e9})[m[2]])};
-let tab='pvm',TF={pvm:{minmg:'100000',minvol:'1'},all:{minmg:'0',minvol:'1'}},ITEMS=[],CP={},band='all',days=7,sortK='r',sortAsc=false,HIST={},histDays=0,editing=null;
-try{const s=JSON.parse(localStorage.getItem('hcwgear')||'{}');if(s.v===1){CP=s.cp||{};if(s.tab)tab=s.tab;if(s.tf)TF=Object.assign(TF,s.tf);if(s.q!=null)$('q').value=s.q;if(s.slot!=null)$('slot').dataset.v=s.slot;if(s.minmg!=null)$('minmg').value=s.minmg;if(s.minvol!=null)$('minvol').value=s.minvol;if(s.band)band=s.band;if(s.days)days=s.days;if(s.cos!=null)$('cos').checked=s.cos;if(s.stale!=null)$('stale').checked=s.stale;if(s.sortK){sortK=s.sortK;sortAsc=!!s.sortAsc}}}catch(e){}
-const save=()=>{TF[tab]={minmg:$('minmg').value,minvol:$('minvol').value};try{localStorage.setItem('hcwgear',JSON.stringify({v:1,tab,tf:TF,cp:CP,q:$('q').value,slot:$('slot').value,minmg:$('minmg').value,minvol:$('minvol').value,band,days,cos:$('cos').checked,stale:$('stale').checked,sortK,sortAsc}))}catch(e){}};
+let HID={},showHid=false,tab='pvm',TF={pvm:{minmg:'100000',minvol:'1'},all:{minmg:'0',minvol:'1'}},ITEMS=[],CP={},band='all',days=7,sortK='r',sortAsc=false,HIST={},histDays=0,editing=null;
+try{const s=JSON.parse(localStorage.getItem('hcwgear')||'{}');if(s.v===1){CP=s.cp||{};HID=s.hid||{};if(s.tab)tab=s.tab;if(s.tf)TF=Object.assign(TF,s.tf);if(s.q!=null)$('q').value=s.q;if(s.slot!=null)$('slot').dataset.v=s.slot;if(s.minmg!=null)$('minmg').value=s.minmg;if(s.minvol!=null)$('minvol').value=s.minvol;if(s.band)band=s.band;if(s.days)days=s.days;if(s.cos!=null)$('cos').checked=s.cos;if(s.stale!=null)$('stale').checked=s.stale;if(s.sortK){sortK=s.sortK;sortAsc=!!s.sortAsc}}}catch(e){}
+const save=()=>{TF[tab]={minmg:$('minmg').value,minvol:$('minvol').value};try{localStorage.setItem('hcwgear',JSON.stringify({v:1,tab,tf:TF,cp:CP,hid:HID,q:$('q').value,slot:$('slot').value,minmg:$('minmg').value,minvol:$('minvol').value,band,days,cos:$('cos').checked,stale:$('stale').checked,sortK,sortAsc}))}catch(e){}};
 $('slot').innerHTML+=Object.entries(SLOTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 if($('slot').dataset.v)$('slot').value=$('slot').dataset.v;
 $('minmg').value=TF[tab].minmg;$('minvol').value=TF[tab].minvol;
-const segs=()=>{for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===tab);$('coswrap').style.display=$('stalewrap').style.display=tab==='pvm'?'':'none';for(const b of $('band').children)b.classList.toggle('on',b.dataset.b===band);for(const b of $('days').children)b.classList.toggle('on',+b.dataset.d===days)};
+const segs=()=>{const nh=Object.keys(HID).length;$('hidbtn').style.display=tab==='pvm'&&(nh||showHid)?'':'none';$('hidbtn').textContent=showHid?'← Back to PvM list':`Removed items (${nh})`;$('hidbtn').classList.toggle('on',showHid);for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===tab);$('coswrap').style.display=$('stalewrap').style.display=tab==='pvm'?'':'none';for(const b of $('band').children)b.classList.toggle('on',b.dataset.b===band);for(const b of $('days').children)b.classList.toggle('on',+b.dataset.d===days)};
 const mid24=d=>{if(!d)return null;const a=[d.avgHighPrice,d.avgLowPrice].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
 const midL=d=>{if(!d)return null;const a=[d.high,d.low].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u.replace(/^.*\/api\//,'')+' '+r.status);return r.json()});
@@ -119,21 +121,22 @@ async function load(){
     render();loadHist();
   }catch(e){$('status').innerHTML=`<span class="err">Couldn't load prices (${esc(e.message)}). Refresh to retry.</span>`}
 }
+const RES={};
 async function loadHist(){
-  const today=Math.floor(Date.now()/864e5)*86400,want=days,ts=[];
-  for(let d=1;d<want;d++)ts.push(today-d*86400);
-  const st=$('status').textContent;let done=0;
-  const res={};
-  const one=async t=>{const [h,g]=await Promise.all([getJ(HC+'24h?timestamp='+t),getJ(MG+'24h?timestamp='+t)]);res[t]={h:h.data,g:g.data};done++;$('status').textContent=st+` · loading trend ${done}/${ts.length} days`};
-  try{for(let i=0;i<ts.length;i+=3)await Promise.all(ts.slice(i,i+3).map(one))}catch(e){$('status').textContent=st+' · trend unavailable right now';return}
+  const today=Math.floor(Date.now()/864e5)*86400,want=days,need=Math.max(want,6),ts=[];
+  for(let d=1;d<=need;d++)ts.push(today-d*86400);
+  const st=$('status').textContent.replace(/ · (loading trend|trend).*$/,'');let done=0;
+  const miss=ts.filter(t=>!RES[t]);
+  const one=async t=>{const [h,g]=await Promise.all([getJ(HC+'24h?timestamp='+t),getJ(MG+'24h?timestamp='+t)]);RES[t]={h:h.data,g:g.data};done++;$('status').textContent=st+` · loading trend ${done}/${miss.length} days`};
+  try{for(let i=0;i<miss.length;i+=3)await Promise.all(miss.slice(i,i+3).map(one))}catch(e){$('status').textContent=st+' · trend unavailable right now';return}
   if(want!==days)return;
   for(const it of ITEMS){
-    const arr=ts.slice().reverse().map(t=>{const a=mid24(res[t].h[it.id]),b=mid24(res[t].g[it.id]);return a&&b?a/b:null});
+    const arr=[];for(let d=want;d>=1;d--){const r=RES[ts[d-1]],a=mid24(r.h[it.id]),b=mid24(r.g[it.id]);arr.push(a&&b?a/b:null)}
     arr.push(it.hc24&&it.mg?it.hc24/it.mg:null);HIST[it.id]=arr;
     let v7=it.vol,hw=null,ago=null;
-    for(let d=1;d<=6&&d<=ts.length;d++){const h=res[ts[d-1]].h[it.id];if(!h)continue;v7+=(h.highPriceVolume||0)+(h.lowPriceVolume||0);if(hw==null){const m=mid24(h);if(m){hw=m;ago=d}}}
+    for(let d=1;d<=6;d++){const h=RES[ts[d-1]].h[it.id];if(!h)continue;v7+=(h.highPriceVolume||0)+(h.lowPriceVolume||0);if(hw==null){const m=mid24(h);if(m){hw=m;ago=d}}}
     it.vol7=v7;it.hcW=hw;it.wAgo=ago}
-  histDays=want;$('status').textContent=st+` · trend: last ${want} days`;render();
+  histDays=want;$('status').textContent=st+` · trend: last ${want} day${want>1?'s':''}`;render();
 }
 function view(){
   const q=$('q').value.trim().toLowerCase(),slot=$('slot').value,minmg=+$('minmg').value||0,minvol=+$('minvol').value||0,cos=$('cos').checked,stale=$('stale').checked;
@@ -141,6 +144,8 @@ function view(){
   for(const it of ITEMS){
     const c=CP[it.id]||{};
     if(tab==='pvm'&&!it.pvm&&c.hc==null&&c.mg==null)continue;
+    if(tab==='pvm'&&(!!HID[it.id])!==showHid)continue;
+    if(tab==='pvm'&&showHid){const hc=c.hc??it.hc24??it.hcW??null,mg=c.mg??it.mg;out.push({...it,hc,mg,r:hc&&mg?hc/mg:null,chg:null,c,custom:c.hc!=null||c.mg!=null});continue}
     const c0=c,custom=c.hc!=null||c.mg!=null;
     const old=stale&&tab==='pvm'&&!it.hc24&&!it.hcW;
     const hc=c.hc??(it.hc24??it.hcW??(old?it.hcL:null)),mg=c.mg??it.mg;
@@ -181,7 +186,7 @@ const rowH=r=>`<tr data-id="${r.id}">
     <td class="x ${cls(r.r)}">${r.r!=null?r.r.toFixed(2)+'×':'–'}</td>
     <td class="l">${r.un?'<span class="dim">n/a</span>':spark(r.id)}</td>
     <td class="${r.chg==null?'dim':r.chg>0.02?'hi':r.chg<-0.02?'lo':'dim'}">${r.chg==null?'–':(r.chg>0?'+':'')+(r.chg*100).toFixed(0)+'%'}</td>
-    <td>${fmt(r.vol)}</td><td>${fmt(r.vol7)}</td><td class="dim">${fmt(r.mvol)}</td></tr>`;
+    <td>${fmt(r.vol)}</td><td>${fmt(r.vol7)}</td><td class="dim">${fmt(r.mvol)}</td><td class="act">${tab==='pvm'?(HID[r.id]?'<button class="hb" data-h="0" title="Put back in the PvM list">Restore</button>':'<button class="hb rm" data-h="1" title="Remove from the PvM list" aria-label="Remove from the PvM list">✕</button>'):''}</td></tr>`;
 function render(){
   if(editing)return;
   const rows=view();
@@ -190,10 +195,10 @@ function render(){
   $('cards').innerHTML=[['Items shown',rows.length.toLocaleString('en-US')],['Median multiplier',med?med.toFixed(2)+'×':'–'],['≥1.5× on HCW',rs.filter(x=>x>=1.5).length],['≤0.67× on HCW',rs.filter(x=>x<=1/1.5).length],['Custom prices',Object.keys(CP).length]].map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   const shown=rows.slice(0,1000);
   const un=rows.un||[];
-  $('tb').innerHTML=(shown.map(rowH).join('')||(un.length?'':`<tr><td class="l" colspan="10">No items match these filters.</td></tr>`))
-    +(un.length?`<tr class="sep"><td class="l" colspan="10"><b>Not traded on HCW in the last 7 days</b> · ${un.length.toLocaleString('en-US')} PvM items with no HCW price. Click a price to add one (it then moves up into the list above).</td></tr>`+un.slice(0,600).map(rowH).join(''):'');
+  $('tb').innerHTML=(shown.map(rowH).join('')||(un.length?'':`<tr><td class="l" colspan="11">${showHid&&tab==='pvm'?'No removed items.':'No items match these filters.'}</td></tr>`))
+    +(un.length?`<tr class="sep"><td class="l" colspan="11"><b>Not traded on HCW in the last 7 days</b> · ${un.length.toLocaleString('en-US')} PvM items with no HCW price. Click a price to add one (it then moves up into the list above).</td></tr>`+un.slice(0,600).map(rowH).join(''):'');
   for(const th of document.querySelectorAll('th')){th.classList.toggle('s',th.dataset.k===sortK);th.classList.toggle('asc',th.dataset.k===sortK&&sortAsc)}
-  if(rows.length>1000)$('tb').insertAdjacentHTML('beforeend',`<tr><td class="l dim" colspan="10">Showing the first 1,000 of ${rows.length.toLocaleString('en-US')}. Narrow the filters to see more.</td></tr>`);
+  if(rows.length>1000)$('tb').insertAdjacentHTML('beforeend',`<tr><td class="l dim" colspan="11">Showing the first 1,000 of ${rows.length.toLocaleString('en-US')}. Narrow the filters to see more.</td></tr>`);
 }
 function startEdit(td){
   const tr=td.closest('tr'),id=tr.dataset.id,f=td.dataset.f,it=ITEMS.find(x=>x.id===id);
@@ -209,6 +214,7 @@ function startEdit(td){
   inp.addEventListener('blur',()=>done(true));
 }
 $('tb').addEventListener('click',e=>{
+  const hb=e.target.closest('.hb');if(hb){const id=hb.closest('tr').dataset.id;if(hb.dataset.h==='1')HID[id]=1;else delete HID[id];if(showHid&&!Object.keys(HID).length)showHid=false;segs();save();render();return}
   const rs=e.target.closest('.rs');if(rs){const id=rs.closest('tr').dataset.id;if(CP[id]){delete CP[id][rs.dataset.rs];if(!Object.keys(CP[id]).length)delete CP[id]}save();render();return}
   const td=e.target.closest('td.ed');if(td&&!td.querySelector('input'))startEdit(td)});
 document.querySelector('thead').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;if(sortK===k)sortAsc=!sortAsc;else{sortK=k;sortAsc=k==='name'||k==='slot'}save();render()});
@@ -224,6 +230,7 @@ const addP=()=>{const n=$('addname').value.trim().toLowerCase(),it=ITEMS.find(x=
   if(!(v>0)){$('addmsg').textContent='Enter a price, e.g. 85m or 450k.';return}
   (CP[it.id]=CP[it.id]||{}).hc=v;$('addmsg').textContent=`Saved ${it.name} at ${fmt(v)}. It now always shows, at the top when sorted by multiplier.`;$('addname').value='';$('addprice').value='';save();render()};
 $('addbtn').addEventListener('click',addP);for(const id of['addname','addprice'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter')addP()});
+$('hidbtn').addEventListener('click',()=>{showHid=!showHid;segs();render()});
 $('clr').addEventListener('click',()=>{if(!Object.keys(CP).length)return;if($('clr').dataset.arm){CP={};delete $('clr').dataset.arm;$('clr').textContent='Clear custom prices';save();render()}else{$('clr').dataset.arm=1;$('clr').textContent='Click again to clear all';setTimeout(()=>{delete $('clr').dataset.arm;$('clr').textContent='Clear custom prices'},3000)}});
 segs();load();
 }
