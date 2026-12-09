@@ -38,6 +38,7 @@ th{position:sticky;top:0;background:#141821;color:var(--muted);font-weight:600;f
 th.s::after{content:" ▼"}th.s.asc::after{content:" ▲"}
 td.l,th.l{text-align:left}
 tbody tr:hover{background:#151922}
+tr.sep td{background:#12151b;color:var(--muted);font-size:12px;padding:10px;white-space:normal;border-top:2px solid var(--line)}
 .x{font-weight:700}.hi{color:var(--pos)}.lo{color:var(--neg)}.mid{color:var(--text)}
 td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-3px}
 td.cus{color:var(--accent)}td.cus::before{content:"✎ ";font-size:11px}
@@ -54,17 +55,17 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
 <nav class="topnav"><span class="brand">HCW Money</span><a href="./">Money makers</a><a href="shops">Shop selling</a><a href="gear" class="on" aria-current="page">Price multipliers</a></nav>
 <header>
   <h1>HCW price multipliers</h1>
-  <div class="sub">Hardcore Worlds price divided by main-game price. <b>PvM items</b>: gear, plus the parts and unequipable forms it's made from (magic fang, crystal seeds, hilts, sigils, uncharged weapons). <b>All items</b>: everything that traded on the HCW GE in the last 7 days (items with no trades today use the price from the most recent day they traded). 3× means it costs three times as much on HCW; 0.5× means half. Prices are 24-hour averages from the OSRS Wiki price API and load live on every refresh. Click any price to set your own.</div>
+  <div class="sub">Hardcore Worlds price divided by main-game price. <b>PvM items</b>: gear, plus the parts and unequipable forms it's made from (magic fang, crystal seeds, hilts, sigils, uncharged weapons). <b>All items</b>: everything else that traded on the HCW GE. Both tabs count trades over the last 7 days; items with no trades today use the price from the most recent day they traded. 3× means it costs three times as much on HCW; 0.5× means half. Prices are 24-hour averages from the OSRS Wiki price API and load live on every refresh. Click any price to set your own.</div>
 </header>
 <div class="wrap">
   <div class="controls">
     <label>Slot<select id="slot"><option value="">All slots</option></select></label>
     <label>Min main-game price<input id="minmg" type="number" min="0" step="50000" value="100000"></label>
-    <label><span id="minvoll">Min HCW trades / 24h</span><input id="minvol" type="number" min="0" value="1"></label>
+    <label><span id="minvoll">Min HCW trades / 7 days</span><input id="minvol" type="number" min="0" value="1"></label>
     <label>Show<span class="seg" id="band"><button data-b="all" class="on">All</button><button data-b="hi">Pricier on HCW</button><button data-b="close">Close (±15%)</button><button data-b="lo">Cheaper on HCW</button></span></label>
     <label>Trend<span class="seg" id="days"><button data-d="7" class="on">7 days</button><button data-d="14">14 days</button></span></label>
     <label class="ck" id="coswrap"><input type="checkbox" id="cos" checked> Hide cosmetics &amp; skilling tools</label>
-    <label class="ck" id="stalewrap"><input type="checkbox" id="stale"> Include items with no HCW trades today</label>
+    <label class="ck" id="stalewrap"><input type="checkbox" id="stale"> Include items last traded over 7 days ago</label>
     <label>Add a price traded outside the GE<span class="addrow"><input id="addname" list="allnames" placeholder="item name…" autocomplete="off"><input id="addprice" placeholder="e.g. 85m" inputmode="decimal"><button id="addbtn">Add</button></span><span id="addmsg" class="dim"></span></label>
     <datalist id="allnames"></datalist>
     <button id="clr">Clear custom prices</button>
@@ -79,7 +80,7 @@ td input{width:120px;background:#0c0e12;color:var(--text);border:1px solid var(-
     <th data-k="vol">HCW trades/24h</th><th data-k="vol7">HCW trades/7d</th><th data-k="mvol">Main trades/24h</th></tr></thead>
     <tbody id="tb"></tbody></table></div>
   <div class="note">
-    Price = the average of the 24-hour average buy and sell prices. Items with no HCW trades in 24 hours are hidden unless you tick the box, which falls back to the last trade (often a single listing, so treat it with care). Searching for an item always shows it, even if it has never traded on HCW (e.g. enhanced crystal weapon seed), so you can set a price for it. For a sale you saw outside the GE, use <b>Add a price traded outside the GE</b>: pick the item, type the price, and it's saved as a custom price that always shows on both tabs.<br>
+    Price = the average of the 24-hour average buy and sell prices. Items with no HCW trades today use the most recent day they traded in the last 7 days (marked like ·3d ago). On the PvM tab, PvM items with no trades in that time are listed at the bottom as unpriced, so you can type in a price; ticking the box uses their last-ever trade instead (often a single listing, so treat it with care). Searching for an item always shows it, even if it has never traded on HCW (e.g. enhanced crystal weapon seed), so you can set a price for it. For a sale you saw outside the GE, use <b>Add a price traded outside the GE</b>: pick the item, type the price, and it's saved as a custom price that always shows on both tabs.<br>
     <b>Custom prices:</b> click an HCW or main price to type your own (k, m and b work, e.g. 95m). Custom prices are shown in gold, saved in this browser, and used for the multiplier. Clear the box to go back to the market price. Items you've priced always show, whatever the filters.<br>
     <b>Trend:</b> the daily multiplier over the last 7 or 14 days from market prices (custom prices don't change it). Days with no trades are skipped. <b>Multiplier change</b> is how much the multiplier itself moved from the oldest day shown to today, e.g. 2.00× → 2.50× is +25%, and 2.00× → 1.50× is −25%. It says nothing about whether the item is cheap or expensive, only which way its HCW premium is heading.<br><b>Colours:</b> green = high or rising multiplier (pricier on HCW, or getting pricier), red = low or falling multiplier (cheaper on HCW, or getting cheaper), grey = roughly flat or within 15% of main.
   </div>
@@ -100,7 +101,7 @@ const save=()=>{TF[tab]={minmg:$('minmg').value,minvol:$('minvol').value};try{lo
 $('slot').innerHTML+=Object.entries(SLOTS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 if($('slot').dataset.v)$('slot').value=$('slot').dataset.v;
 $('minmg').value=TF[tab].minmg;$('minvol').value=TF[tab].minvol;
-const segs=()=>{for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===tab);$('coswrap').style.display=$('stalewrap').style.display=tab==='pvm'?'':'none';$('minvoll').textContent=tab==='all'?'Min HCW trades / 7 days':'Min HCW trades / 24h';for(const b of $('band').children)b.classList.toggle('on',b.dataset.b===band);for(const b of $('days').children)b.classList.toggle('on',+b.dataset.d===days)};
+const segs=()=>{for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===tab);$('coswrap').style.display=$('stalewrap').style.display=tab==='pvm'?'':'none';for(const b of $('band').children)b.classList.toggle('on',b.dataset.b===band);for(const b of $('days').children)b.classList.toggle('on',+b.dataset.d===days)};
 const mid24=d=>{if(!d)return null;const a=[d.avgHighPrice,d.avgLowPrice].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
 const midL=d=>{if(!d)return null;const a=[d.high,d.low].filter(x=>x);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u.replace(/^.*\/api\//,'')+' '+r.status);return r.json()});
@@ -136,24 +137,30 @@ async function loadHist(){
 }
 function view(){
   const q=$('q').value.trim().toLowerCase(),slot=$('slot').value,minmg=+$('minmg').value||0,minvol=+$('minvol').value||0,cos=$('cos').checked,stale=$('stale').checked;
-  const out=[];
+  const out=[],un=[];
   for(const it of ITEMS){
     const c=CP[it.id]||{};
     if(tab==='pvm'&&!it.pvm&&c.hc==null&&c.mg==null)continue;
     const c0=c,custom=c.hc!=null||c.mg!=null;
-    const wk=tab==='all';
-    const hc=c.hc??(it.hc24??(wk?it.hcW:(stale?it.hcL:null))),mg=c.mg??it.mg;
+    const old=stale&&tab==='pvm'&&!it.hc24&&!it.hcW;
+    const hc=c.hc??(it.hc24??it.hcW??(old?it.hcL:null)),mg=c.mg??it.mg;
     const hit=q&&it.name.toLowerCase().includes(q);
+    if(!custom&&!hc&&tab==='pvm'){
+      if(q&&!hit)continue;if(slot&&it.slot!==slot)continue;if(band!=='all')continue;
+      if(!hit&&(!mg||mg<minmg||(cos&&it.cos)))continue;
+      un.push({...it,hc:null,mg,r:null,chg:null,vol7:it.vol7,c,custom:false,un:true});continue}
     if(!custom&&!hit){
-      if(!hc||!mg)continue;if(mg<minmg)continue;if(wk){if((it.vol7??it.vol)<Math.max(minvol,1))continue}else if(it.hc24){if(it.vol<minvol)continue}else if(!stale)continue;if(cos&&tab==='pvm'&&it.cos)continue}
+      if(!hc||!mg)continue;if(mg<minmg)continue;if(!old&&(it.vol7??it.vol)<Math.max(minvol,1))continue;if(cos&&tab==='pvm'&&it.cos)continue}
     if(q&&!it.name.toLowerCase().includes(q))continue;if(slot&&it.slot!==slot)continue;
     const r=hc&&mg?hc/mg:null;
     if(band==='hi'&&!(r>1.15))continue;if(band==='lo'&&!(r<1/1.15))continue;if(band==='close'&&!(r>=1/1.15&&r<=1.15))continue;
     const H=(HIST[it.id]||[]).filter(x=>x!=null);const chg=H.length>1?H[H.length-1]/H[0]-1:null;
-    out.push({...it,hc,mg,r,chg,tr:chg,stale:!it.hc24&&c.hc==null&&!!hc,ago:!it.hc24&&c.hc==null&&wk&&it.hcW?it.wAgo:null,custom,c});
+    out.push({...it,hc,mg,r,chg,tr:chg,stale:!it.hc24&&c.hc==null&&!!hc,ago:!it.hc24&&c.hc==null&&it.hcW?it.wAgo:null,custom,c});
   }
   const k=sortK,d=sortAsc?1:-1;
   out.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return(typeof x==='string'?x.localeCompare(y):x-y)*d});
+  un.sort((a,b)=>(b.mg||0)-(a.mg||0));
+  out.un=un;
   return out;
 }
 const cls=r=>r==null?'':r>=1.5?'hi':r>1.15?'hi':r<1/1.5?'lo':r<1/1.15?'lo':'mid';
@@ -166,6 +173,15 @@ function spark(id){
   const last=xy.split(' ').pop().split(',');
   return `<svg class="sp" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" aria-label="multiplier ${vs[0].toFixed(2)} to ${vs[vs.length-1].toFixed(2)}"><polyline points="${xy}" fill="none" stroke="${col}" stroke-width="1.6"/><circle cx="${last[0]}" cy="${last[1]}" r="2.2" fill="${col}"/><title>${a.map(v=>v==null?'–':v.toFixed(2)+'×').join(' → ')}</title></svg>`;
 }
+const rowH=r=>`<tr data-id="${r.id}">
+    <td class="l"><a href="https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=${r.id}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.ago?` <span class="dim" title="No HCW trades in the last 24h: price from the most recent day it traded">·${r.ago}d ago</span>`:r.stale?' <span class="dim" title="No HCW trades in 24h: last trade price">·last trade</span>':''}</td>
+    <td class="l dim">${SLOTS[r.slot]||''}</td>
+    <td class="ed ${r.c.hc!=null?'cus':''}" data-f="hc">${r.hc?fmt(r.hc):'<span class="dim">unpriced · click to set</span>'}${r.c.hc!=null?'<button class="rs" data-rs="hc" aria-label="Reset HCW price">×</button>':''}</td>
+    <td class="ed ${r.c.mg!=null?'cus':''}" data-f="mg">${fmt(r.mg)}${r.c.mg!=null?'<button class="rs" data-rs="mg" aria-label="Reset main price">×</button>':''}</td>
+    <td class="x ${cls(r.r)}">${r.r!=null?r.r.toFixed(2)+'×':'–'}</td>
+    <td class="l">${r.un?'<span class="dim">n/a</span>':spark(r.id)}</td>
+    <td class="${r.chg==null?'dim':r.chg>0.02?'hi':r.chg<-0.02?'lo':'dim'}">${r.chg==null?'–':(r.chg>0?'+':'')+(r.chg*100).toFixed(0)+'%'}</td>
+    <td>${fmt(r.vol)}</td><td>${fmt(r.vol7)}</td><td class="dim">${fmt(r.mvol)}</td></tr>`;
 function render(){
   if(editing)return;
   const rows=view();
@@ -173,15 +189,9 @@ function render(){
   const rs=rows.map(r=>r.r).filter(x=>x).sort((a,b)=>a-b),med=rs.length?rs[Math.floor(rs.length/2)]:null;
   $('cards').innerHTML=[['Items shown',rows.length.toLocaleString('en-US')],['Median multiplier',med?med.toFixed(2)+'×':'–'],['≥1.5× on HCW',rs.filter(x=>x>=1.5).length],['≤0.67× on HCW',rs.filter(x=>x<=1/1.5).length],['Custom prices',Object.keys(CP).length]].map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   const shown=rows.slice(0,1000);
-  $('tb').innerHTML=shown.map(r=>`<tr data-id="${r.id}">
-    <td class="l"><a href="https://oldschool.runescape.wiki/w/Special:Lookup?type=item&id=${r.id}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.ago?` <span class="dim" title="No HCW trades in the last 24h: price from the most recent day it traded">·${r.ago}d ago</span>`:r.stale?' <span class="dim" title="No HCW trades in 24h: last trade price">·last trade</span>':''}</td>
-    <td class="l dim">${SLOTS[r.slot]||''}</td>
-    <td class="ed ${r.c.hc!=null?'cus':''}" data-f="hc">${r.hc?fmt(r.hc):'<span class="dim">no HCW price · set</span>'}${r.c.hc!=null?'<button class="rs" data-rs="hc" aria-label="Reset HCW price">×</button>':''}</td>
-    <td class="ed ${r.c.mg!=null?'cus':''}" data-f="mg">${fmt(r.mg)}${r.c.mg!=null?'<button class="rs" data-rs="mg" aria-label="Reset main price">×</button>':''}</td>
-    <td class="x ${cls(r.r)}">${r.r!=null?r.r.toFixed(2)+'×':'–'}</td>
-    <td class="l">${spark(r.id)}</td>
-    <td class="${r.chg==null?'dim':r.chg>0.02?'hi':r.chg<-0.02?'lo':'dim'}">${r.chg==null?'–':(r.chg>0?'+':'')+(r.chg*100).toFixed(0)+'%'}</td>
-    <td>${fmt(r.vol)}</td><td>${fmt(r.vol7)}</td><td class="dim">${fmt(r.mvol)}</td></tr>`).join('')||`<tr><td class="l" colspan="10">No items match these filters.</td></tr>`;
+  const un=rows.un||[];
+  $('tb').innerHTML=(shown.map(rowH).join('')||(un.length?'':`<tr><td class="l" colspan="10">No items match these filters.</td></tr>`))
+    +(un.length?`<tr class="sep"><td class="l" colspan="10"><b>Not traded on HCW in the last 7 days</b> · ${un.length.toLocaleString('en-US')} PvM items with no HCW price. Click a price to add one (it then moves up into the list above).</td></tr>`+un.slice(0,600).map(rowH).join(''):'');
   for(const th of document.querySelectorAll('th')){th.classList.toggle('s',th.dataset.k===sortK);th.classList.toggle('asc',th.dataset.k===sortK&&sortAsc)}
   if(rows.length>1000)$('tb').insertAdjacentHTML('beforeend',`<tr><td class="l dim" colspan="10">Showing the first 1,000 of ${rows.length.toLocaleString('en-US')}. Narrow the filters to see more.</td></tr>`);
 }
