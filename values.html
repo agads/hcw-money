@@ -125,7 +125,8 @@ function rows(){
   const k=sortK,d=asc?1:-1;out.sort((a,b)=>{const x=a[k],y=b[k];if(x==null)return 1;if(y==null)return -1;return(typeof x==='string'?x.localeCompare(y):x-y)*d});
   return{out,all};
 }
-const tier=p=>p>=5e8?'<span class="tier t1">megarare</span>':p>=5e7?'<span class="tier t2">endgame</span>':p>=1e7?'<span class="tier t3">upper</span>':'';
+const MEGA=new Set(["Tumeken's shadow (uncharged)",'Twisted bow','Scythe of Vitur (uncharged)','Obligator (uncharged)']);
+const tier=(p,n)=>MEGA.has(n)?'<span class="tier t1">megarare</span>':p>=5e7?'<span class="tier t2">endgame</span>':p>=1e7?'<span class="tier t3">upper</span>':'';
 let OPEN=new Set(),ALLD=false;
 function render(){
   if(editing)return;
@@ -135,7 +136,7 @@ function render(){
   $('cards').innerHTML=[['Most valuable',all[0].name,fmt(all[0].price)],['Dragon warhammer (anchor)',fmt(dwh.price),'you called ~37M fair'],['Zenyte jewellery (anchor)',fmt(tor.price),'you called ~23M fair'],['Items valued over 100M',all.filter(r=>r.price>=1e8).length,'of '+all.length]].map(([k,v,s])=>`<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
   for(const th of document.querySelectorAll('.mcol'))th.hidden=!MKT;
   $('tb').innerHTML=out.map(r=>`<tr data-n="${esc(r.name)}">
-    <td class="dim">${r.rank}</td><td class="l n"><button class="dt${(ALLD||OPEN.has(r.name))?' on':''}" title="Show details">${(ALLD||OPEN.has(r.name))?'▾':'▸'}</button>${esc(r.name)}${tier(r.price)}</td><td class="big">${fmt(r.price)}</td><td class="dim">${fmt(r.sv)}</td><td class="dim">${fmt(r.qv)}</td>
+    <td class="dim">${r.rank}</td><td class="l n"><button class="dt${(ALLD||OPEN.has(r.name))?' on':''}" title="Show details">${(ALLD||OPEN.has(r.name))?'▾':'▸'}</button>${esc(r.name)}${tier(r.price,r.name)}</td><td class="big">${fmt(r.price)}</td><td class="dim">${fmt(r.sv)}</td><td class="dim">${fmt(r.qv)}</td>
     ${MKT?`<td class="mk">${r.mkt?fmt(r.mkt):'–'}</td><td class="${r.ratio==null?'dim':r.ratio>1.3?'hi':r.ratio<0.77?'lo':'dim'}">${r.ratio==null?'–':r.ratio.toFixed(2)+'×'}</td>`:''}
     <td class="l">${esc(r.style)}</td><td class="l dim n">${esc(r.slot)}</td>
     ${['power','hours','risk','demand'].map(k=>`<td class="ed ${ED[r.name]&&ED[r.name][k]!=null?'cus':''}" data-k="${k}">${k==='power'?r.power:k==='hours'?(r.hours>=10?Math.round(r.hours):r.hours):(+r[k]).toFixed(2)}</td>`).join('')}
