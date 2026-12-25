@@ -172,9 +172,10 @@ function calc(m){
   const thin=rows.filter(r=>r.thin), mainish=rows.filter(r=>r.main||r.thin);
   let full=false;
   if(mainish.length){
-    let gm=0,cm=0;
-    for(const r of rows){let u=r.unit;if(r.src==='HCW'){const mm=main(r.id,r.side==='in'?'buy':'sell');if(mm)u=mm.p;} if(r.side==='in')cm+=u*r.amt;else gm+=u*r.amt;}
-    full=cm>0.3*Math.max(gm,1);
+    let gm=0,cm=0,mv=0;
+    for(const r of rows){let u=r.unit;if(r.src==='HCW'){const mm=main(r.id,r.side==='in'?'buy':'sell');if(mm)u=mm.p;} const v=u*r.amt; if(r.side==='in')cm+=v;else gm+=v; if(r.main||r.thin)mv+=v;}
+    // only reprice everything when the main-priced/thin items are a real share (10%+) of the method's value
+    full=cm>0.3*Math.max(gm,1)&&mv>0.1*Math.max(gm+cm,1);
   }
   for(const r of rows){
     if(r.src!=='HCW')continue;
