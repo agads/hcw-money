@@ -46,6 +46,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .rg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:13px}
 .rg input{background:#0c0e12;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;width:140px}
 .rg input.m{width:70px}
+.det tr.tot td{border-top:1px solid #3a4150;font-weight:600}.det tr.tot.big td{font-size:1.05em}
 </style>
 </head>
 <body>
@@ -223,7 +224,11 @@ function render(){
     const fl=(m.d?'<span class="flag warn">'+esc(m.d)+'</span>':'')+(m.custom?'<span class="flag">Estimate (not a wiki guide)</span>':'')+c.flags.map(f=>'<span class="flag '+f[1]+'">'+esc(f[0])+'</span>').join('');
     html.push('<tr class="m" data-t="'+esc(m.t)+'"><td class="num">'+rank+'</td><td><a href="'+m.url+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+esc(m.t)+'</a></td><td class="num '+(c.gp>=0?'pos':'neg')+'">'+fmt(c.gp)+'</td><td>'+fl+'</td><td>'+esc(m.cat)+'</td><td>'+esc(m.int)+'</td><td class="small">'+top+'</td></tr>');
     if(open.has(m.t)){
-      const det=[...c.rows].sort((a,b)=>b.val-a.val).map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+(r.side==='in'?'Supply':'Drop')+'</td><td class="num">'+(+r.amt.toFixed(3)).toLocaleString('en-US')+'</td><td class="num">'+fmt(r.unit)+'</td><td class="num '+(r.val>=0?'pos':'neg')+'">'+fmt(r.val)+'</td><td class="small">'+esc(r.src)+(r.vol!=null&&r.src.startsWith('HCW')?' · '+r.vol.toLocaleString('en-US')+'/day':'')+'</td></tr>').join('');
+      const rowH=r=>'<tr><td>'+esc(r.name)+'</td><td>'+(r.side==='in'?'Supply':'Drop')+'</td><td class="num">'+(+r.amt.toFixed(3)).toLocaleString('en-US')+'</td><td class="num">'+fmt(r.unit)+'</td><td class="num '+(r.val>=0?'pos':'neg')+'">'+fmt(r.val)+'</td><td class="small">'+esc(r.src)+(r.vol!=null&&r.src.startsWith('HCW')?' · '+r.vol.toLocaleString('en-US')+'/day':'')+'</td></tr>';
+      const drops=c.rows.filter(r=>r.side!=='in').sort((a,b)=>b.val-a.val), sups=c.rows.filter(r=>r.side==='in').sort((a,b)=>a.val-b.val);
+      const dT=drops.reduce((t,r)=>t+r.val,0), sT=sups.reduce((t,r)=>t+r.val,0);
+      const tot=(l,v,cls)=>'<tr class="tot'+(cls||'')+'"><td>'+l+'</td><td></td><td></td><td></td><td class="num '+(v>=0?'pos':'neg')+'">'+fmt(v)+'</td><td></td></tr>';
+      const det=drops.map(rowH).join('')+tot('Drops total',dT)+(sups.length?sups.map(rowH).join('')+tot('Supplies total',sT):'')+tot('Profit per hour',dT+sT,' big');
       html.push('<tr class="detail"><td></td><td colspan="6"><div class="det"><div class="small">Skills: '+esc(m.sk)+'<br>Quests: '+esc(m.q)+(c.unpriced.length?'<br>Unpriced (left out): '+esc(c.unpriced.join(', ')):'')+'</div><table><tr><th>Item</th><th></th><th class="num">Qty/hr</th><th class="num">Price</th><th class="num">Per hour</th><th>Price source</th></tr>'+det+'</table></div></td></tr>');
     }
   }
